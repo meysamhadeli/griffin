@@ -18,7 +18,7 @@ Pull requests should have a title that follows the specification, otherwise, mer
 
 ## Documentation
 
-The Nextra site lives in `docs/site`. Edit `README.md`, `docs/how-it-works.md`, or this file rather than generated MDX pages. With Node.js 22 or newer, run `npm ci` and `npm run dev` from `docs/site` for a local preview. Run `npm run build` to validate the static export and search index. Search is indexed during production builds, not by the development server.
+The Nextra site lives in `docs/site`. Pages under `docs/site/content` are hand-written MDX; edit them directly. With Node.js 22 or newer, run `npm ci` and `npm run dev` from `docs/site` for a local preview. Run `npm run build` to validate the static export and search index. Search is indexed during production builds, not by the development server.
 
 The Documentation workflow builds pull requests and publishes `main` to GitHub Pages. Repository maintainers must select **GitHub Actions** as the Pages source before the first deployment.
 

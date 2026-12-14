@@ -1,0 +1,138 @@
+import { Callout } from 'nextra/components'
+
+# Tutorial: A CQRS Endpoint with Validation
+
+This tutorial builds one command endpoint. The request passes through FluentValidation, the handler returns a result, and any validation failure becomes an RFC 7807 response.
+
+It uses [Core](/modules/core), [Web](/modules/web), [Validation](/modules/validation), and [Problem Details](/modules/problemdetails).
+
+## 1. Create the Project and Install Packages
+
+```bash
+dotnet new web -n Orders.Api
+cd Orders.Api
+dotnet add package Griffin.Core
+dotnet add package Griffin.Web
+dotnet add package Griffin.Validation
+dotnet add package Griffin.ProblemDetails
+dotnet add package FluentValidation.DependencyInjectionExtensions
+dotnet add package MediatR
+```
+
+## 2. Define the Command
+
+`ICommand<T>` is a MediatR request that returns `T`:
+
+```csharp
+using Griffin.Core.CQRS;
+
+public sealed record CreateOrder(string Reference, int Quantity) : ICommand<Guid>;
+```
+
+## 3. Add a Handler
+
+```csharp
+using MediatR;
+
+public sealed class CreateOrderHandler : IRequestHandler<CreateOrder, Guid>
+{
+    public Task<Guid> Handle(CreateOrder request, CancellationToken cancellationToken)
+    {
+        // Persist the order with your data access layer here.
+        return Task.FromResult(Guid.NewGuid());
+    }
+}
+```
+
+## 4. Add a Validator
+
+```csharp
+using FluentValidation;
+
+public sealed class CreateOrderValidator : AbstractValidator<CreateOrder>
+{
+    public CreateOrderValidator()
+    {
+        RuleFor(x => x.Reference).NotEmpty();
+        RuleFor(x => x.Quantity).GreaterThan(0);
+    }
+}
+```
+
+## 5. Register MediatR and the Behavior
+
+Griffin does not register MediatR or its behaviors for you. Register them explicitly, so the pipeline order stays visible in your application:
+
+```csharp
+using Griffin.Validation;
+using Griffin.ProblemDetails;
+using Griffin.Web;
+using FluentValidation;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+});
+builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly);
+
+builder.AddMinimalEndpoints();
+builder.Services.AddCustomVersioning();
+
+var app = builder.Build();
+
+app.UseCustomProblemDetails();
+app.MapMinimalEndpoints();
+
+app.Run();
+```
+
+<Callout type="info">
+`ValidationBehavior` resolves `IValidator<TRequest>` for each request. Requests without a validator pass through unchanged.
+</Callout>
+
+## 6. Map the Endpoint
+
+```csharp
+using Griffin.Web;
+using MediatR;
+using Microsoft.AspNetCore.Routing;
+
+public sealed class CreateOrderEndpoint : IMinimalEndpoint
+{
+    public IEndpointRouteBuilder MapEndpoint(IEndpointRouteBuilder builder)
+    {
+        builder.MapPost("/orders", async (CreateOrder command, ISender sender, CancellationToken ct) =>
+        {
+            var id = await sender.Send(command, ct);
+            return Results.Created($"/orders/{id}", new { id });
+        });
+
+        return builder;
+    }
+}
+```
+
+## 7. Test the Failure Path
+
+Start the service with `dotnet run`, then send an invalid request:
+
+```bash
+curl -i -X POST http://localhost:5000/orders \
+  -H "Content-Type: application/json" \
+  -d '{"reference":"","quantity":0}'
+```
+
+The first validation error is thrown as `Griffin.Core.Exception.ValidationException` and mapped to a problem response by Problem Details. The port depends on your `launchSettings.json`.
+
+<Callout type="warning">
+The validation behavior reports only the first error message. Order your rules so the most useful message appears first. See [Validation](/modules/validation).
+</Callout>
+
+## What to Try Next
+
+- Cache a query with [Caching](/modules/caching).
+- Record slow requests with [Logging](/modules/log).
+- Move the handler to a persistent store with [EF Core](/modules/efcore) or [MongoDB](/modules/mongo).

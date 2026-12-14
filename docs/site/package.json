@@ -2,9 +2,8 @@
   "name": "griffin-docs",
   "private": true,
   "scripts": {
-    "sync": "node scripts/sync-content.mjs",
-    "dev": "npm run sync && next dev --webpack",
-    "build": "npm run sync && next build --webpack && pagefind --site out --output-subdir _pagefind"
+    "dev": "next dev --webpack",
+    "build": "next build --webpack && pagefind --site out --output-subdir _pagefind"
   },
   "engines": {
     "node": ">=22"
