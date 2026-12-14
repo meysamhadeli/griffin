@@ -42,7 +42,7 @@ jobs:
       - name: Build static documentation and search index
         run: npm run build
         env:
-          DOCS_BASE_PATH: /Griffin
+          DOCS_BASE_PATH: /griffin
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/site/out

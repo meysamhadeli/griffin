@@ -4,7 +4,7 @@
 
 <h1 align="center">griffin</h1>
 
-<p align="center"><a href="https://meysamhadeli.github.io/Griffin/"><strong>Live Documentation</strong></a></p>
+<p align="center"><a href="https://meysamhadeli.github.io/griffin/"><strong>Live Documentation</strong></a></p>
 
 <p align="center">Reusable .NET building blocks for production-ready web services.</p>
 
@@ -75,26 +75,26 @@ app.Run();
 
 | Project | Purpose |
 | --- | --- |
-| [`Griffin.Core`](https://meysamhadeli.github.io/Griffin/modules/core/) | Domain, CQRS, events, exceptions, and pagination contracts |
-| [`Griffin.Web`](https://meysamhadeli.github.io/Griffin/modules/web/) | Minimal endpoints, API versioning, options, correlation IDs, and web helpers |
-| [`Griffin.EFCore`](https://meysamhadeli.github.io/Griffin/modules/efcore/) | EF Core and PostgreSQL context, migration, seeding, and transaction helpers |
-| [`Griffin.Mongo`](https://meysamhadeli.github.io/Griffin/modules/mongo/) | MongoDB contexts, repositories, and unit-of-work abstractions |
-| [`Griffin.EventStoreDB`](https://meysamhadeli.github.io/Griffin/modules/eventstoredb/) | EventStoreDB configuration, projections, subscriptions, and repositories |
-| [`Griffin.Wolverine`](https://meysamhadeli.github.io/Griffin/modules/wolverine/) | Wolverine messaging and application integration |
-| [`Griffin.Caching`](https://meysamhadeli.github.io/Griffin/modules/caching/) | EasyCaching MediatR behaviors and cache contracts |
-| [`Griffin.Validation`](https://meysamhadeli.github.io/Griffin/modules/validation/) | FluentValidation MediatR behavior |
-| [`Griffin.Log`](https://meysamhadeli.github.io/Griffin/modules/log/) | Logging behavior for application requests |
-| [`Griffin.Polly`](https://meysamhadeli.github.io/Griffin/modules/polly/) | Resilience and HTTP client helpers |
-| [`Griffin.Jwt`](https://meysamhadeli.github.io/Griffin/modules/jwt/) | JWT bearer authentication and authorization policies |
-| [`Griffin.OpenApi`](https://meysamhadeli.github.io/Griffin/modules/openapi/) | OpenAPI, Swagger UI, and Scalar setup |
-| [`Griffin.OpenTelemetryCollector`](https://meysamhadeli.github.io/Griffin/modules/opentelemetrycollector/) | Logs, metrics, traces, and diagnostics setup |
-| [`Griffin.HealthCheck`](https://meysamhadeli.github.io/Griffin/modules/healthcheck/) | Health and liveness endpoint configuration |
-| [`Griffin.ProblemDetails`](https://meysamhadeli.github.io/Griffin/modules/problemdetails/) | Consistent HTTP exception and status-code responses |
-| [`Griffin.Mapster`](https://meysamhadeli.github.io/Griffin/modules/mapster/) | Mapster registration and assembly scanning |
-| [`Griffin.TestBase`](https://meysamhadeli.github.io/Griffin/modules/testbase/) | Shared test fixtures and integration-test support |
-| [`Griffin.Utils`](https://meysamhadeli.github.io/Griffin/modules/utils/) | General-purpose shared utilities |
+| [`Griffin.Core`](https://meysamhadeli.github.io/griffin/modules/core/) | Domain, CQRS, events, exceptions, and pagination contracts |
+| [`Griffin.Web`](https://meysamhadeli.github.io/griffin/modules/web/) | Minimal endpoints, API versioning, options, correlation IDs, and web helpers |
+| [`Griffin.EFCore`](https://meysamhadeli.github.io/griffin/modules/efcore/) | EF Core and PostgreSQL context, migration, seeding, and transaction helpers |
+| [`Griffin.Mongo`](https://meysamhadeli.github.io/griffin/modules/mongo/) | MongoDB contexts, repositories, and unit-of-work abstractions |
+| [`Griffin.EventStoreDB`](https://meysamhadeli.github.io/griffin/modules/eventstoredb/) | EventStoreDB configuration, projections, subscriptions, and repositories |
+| [`Griffin.Wolverine`](https://meysamhadeli.github.io/griffin/modules/wolverine/) | Wolverine messaging and application integration |
+| [`Griffin.Caching`](https://meysamhadeli.github.io/griffin/modules/caching/) | EasyCaching MediatR behaviors and cache contracts |
+| [`Griffin.Validation`](https://meysamhadeli.github.io/griffin/modules/validation/) | FluentValidation MediatR behavior |
+| [`Griffin.Log`](https://meysamhadeli.github.io/griffin/modules/log/) | Logging behavior for application requests |
+| [`Griffin.Polly`](https://meysamhadeli.github.io/griffin/modules/polly/) | Resilience and HTTP client helpers |
+| [`Griffin.Jwt`](https://meysamhadeli.github.io/griffin/modules/jwt/) | JWT bearer authentication and authorization policies |
+| [`Griffin.OpenApi`](https://meysamhadeli.github.io/griffin/modules/openapi/) | OpenAPI, Swagger UI, and Scalar setup |
+| [`Griffin.OpenTelemetryCollector`](https://meysamhadeli.github.io/griffin/modules/opentelemetrycollector/) | Logs, metrics, traces, and diagnostics setup |
+| [`Griffin.HealthCheck`](https://meysamhadeli.github.io/griffin/modules/healthcheck/) | Health and liveness endpoint configuration |
+| [`Griffin.ProblemDetails`](https://meysamhadeli.github.io/griffin/modules/problemdetails/) | Consistent HTTP exception and status-code responses |
+| [`Griffin.Mapster`](https://meysamhadeli.github.io/griffin/modules/mapster/) | Mapster registration and assembly scanning |
+| [`Griffin.TestBase`](https://meysamhadeli.github.io/griffin/modules/testbase/) | Shared test fixtures and integration-test support |
+| [`Griffin.Utils`](https://meysamhadeli.github.io/griffin/modules/utils/) | General-purpose shared utilities |
 
-Each module has a dedicated documentation page covering installation, registration, configuration, and usage. See the [live documentation](https://meysamhadeli.github.io/Griffin/) for details.
+Each module has a dedicated documentation page covering installation, registration, configuration, and usage. See the [live documentation](https://meysamhadeli.github.io/griffin/) for details.
 
 ## Development
 
