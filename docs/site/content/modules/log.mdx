@@ -1,0 +1,59 @@
+import { Callout } from 'nextra/components'
+
+# Log
+
+`Griffin.Log` adds a MediatR pipeline behavior that logs every request's start and end and warns about slow requests. It uses the standard `ILogger` abstraction, so output goes to whichever logging provider your host configures.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Log
+```
+
+## Behavior
+
+`LoggingBehavior<TRequest, TResponse>` writes these entries for each request:
+
+| Level | When | Message |
+|---|---|---|
+| Information | Before the handler runs | Request name and response type |
+| Warning | After the handler, when it took longer than 3 seconds | Request name and elapsed seconds |
+| Information | After the handler | Request name |
+
+The timing check uses `TimeSpan.Seconds`, which is the seconds component of the elapsed time. A request that takes 3.5 seconds is logged as `Seconds` = 3, so it is not flagged. Use `TotalSeconds` in your own code if you need a precise threshold.
+
+## Registration
+
+```csharp
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+    cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
+});
+```
+
+Register it early in the pipeline so it measures the full request, including the behaviors that run after it.
+
+## Configuring Levels
+
+Control output with the standard `Logging` section in `appsettings.json`:
+
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  }
+}
+```
+
+<Callout type="info">
+Use [OpenTelemetryCollector](/modules/opentelemetrycollector) when you need request logs exported with trace context to a backend such as Grafana.
+</Callout>
+
+## Related Modules
+
+- [Caching](/modules/caching) and [Validation](/modules/validation) are typical neighbors in the same pipeline.
+- [OpenTelemetryCollector](/modules/opentelemetrycollector) exports logs and traces.

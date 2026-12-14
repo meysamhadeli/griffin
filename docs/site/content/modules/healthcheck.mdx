@@ -1,0 +1,67 @@
+import { Callout } from 'nextra/components'
+
+# HealthCheck
+
+`Griffin.HealthCheck` registers ASP.NET Core health checks for the infrastructure your service uses and maps the endpoints that container platforms and load balancers call. Probes for dependencies are added only when their connection string is configured, so the same code runs in environments that do not use every dependency.
+
+## Installation
+
+```bash
+dotnet add package Griffin.HealthCheck
+```
+
+## Registration
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddCustomHealthCheck();
+
+var app = builder.Build();
+
+app.UseCustomHealthCheck();
+app.Run();
+```
+
+## Endpoints
+
+| Path | Purpose |
+|---|---|
+| `/health` | Readiness. Runs every registered check. |
+| `/alive` | Liveness. Runs only checks tagged `live`. |
+| `/health-ui` | Health UI, available when `HealthOptions.Enabled` is `true`. |
+
+## Probes
+
+| Probe | Added when |
+|---|---|
+| `self` (tagged `live`) | Always, when health checks are enabled. |
+| RabbitMQ | Always, when health checks are enabled. It connects using `RabbitMqOptions`. |
+| MongoDB | `MongoOptions.ConnectionString` is set. |
+| PostgreSQL | `PostgresOptions.ConnectionString` is set. |
+| EventStoreDB | `EventStoreOptions.ConnectionString` is set. |
+
+## Configuration
+
+`HealthOptions.Enabled` defaults to `true`. Set it to `false` to skip registering the checks and the UI.
+
+```json
+{
+  "HealthOptions": {
+    "Enabled": true
+  }
+}
+```
+
+<Callout type="warning">
+The RabbitMQ probe runs whether or not your service uses RabbitMQ. Set `HealthOptions.Enabled` to `false` in environments where the broker is absent, or the readiness endpoint will report unhealthy.
+</Callout>
+
+## Using the Endpoints
+
+Point the Kubernetes liveness probe at `/alive` and the readiness probe at `/health`. A dependency that is down makes `/health` fail without restarting the container, which is usually the intended behavior.
+
+## Related Modules
+
+- [Wolverine](/modules/wolverine) and [EFCore](/modules/efcore) rely on the same connections that these probes check.
+- [OpenTelemetryCollector](/modules/opentelemetrycollector) excludes these paths from tracing.

@@ -1,0 +1,45 @@
+import { Callout } from 'nextra/components'
+
+# Polly
+
+`Griffin.Polly` adds a small retry helper for synchronous operations. It wraps a function and retries it when it throws, up to a configurable number of attempts.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Polly
+```
+
+## Usage
+
+`RetryOnFailure` is an extension method on `object`, so any instance can call it:
+
+```csharp
+var result = this.RetryOnFailure(() => client.GetOrderCount(), retryCount: 3);
+```
+
+| Parameter | Default | Purpose |
+|---|---|---|
+| `Func<T> action` | required | The operation to run. |
+| `retryCount` | `3` | Number of retries after the first attempt. |
+
+## Logging
+
+The helper logs through a static `Logger` property in the extension class. Set it once at startup so retry attempts appear in your logs:
+
+```csharp
+Extensions.Logger = app.Services.GetRequiredService<ILogger<Program>>();
+```
+
+## When to Use It
+
+Use this helper for short, synchronous calls to an unreliable dependency, such as a legacy SDK client that cannot be wrapped in a resilience pipeline.
+
+<Callout type="warning">
+The helper retries synchronous code and blocks the calling thread while it waits. For HTTP clients and async workflows, use `Microsoft.Extensions.Http.Resilience` or Polly's async pipeline directly. Keep retry counts small so a failing dependency does not stall requests.
+</Callout>
+
+## Related Modules
+
+- [Wolverine](/modules/wolverine) retries failed message handlers with its own cooldown policy.
+- [HealthCheck](/modules/healthcheck) reports whether a dependency is reachable after retries fail.

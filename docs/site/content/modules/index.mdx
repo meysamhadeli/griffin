@@ -1,0 +1,41 @@
+import { Callout } from 'nextra/components'
+
+# Libraries
+
+Each Griffin library has its own page with the same sections: installation, registration, configuration, usage, and notes. Install only the libraries your service needs.
+
+## Foundation
+
+- [Core](/modules/core): domain model, CQRS contracts, events, exceptions, and pagination.
+- [Web](/modules/web): minimal endpoints, API versioning, correlation IDs, and options helpers.
+- [Utils](/modules/utils): type discovery, service locator, and synchronization context helpers.
+
+## Persistence
+
+- [EF Core](/modules/efcore): PostgreSQL context registration, migrations, seeding, and auditing.
+- [MongoDB](/modules/mongo): MongoDB contexts, repositories, and unit of work.
+- [EventStoreDB](/modules/eventstoredb): event-sourced aggregates, projections, and subscriptions.
+
+## Messaging
+
+- [Wolverine](/modules/wolverine): durable messaging with PostgreSQL inbox and outbox, and RabbitMQ transport.
+
+## Pipeline Behaviors
+
+- [Caching](/modules/caching): cached queries and cache invalidation for commands.
+- [Validation](/modules/validation): FluentValidation behavior for MediatR requests.
+- [Logging](/modules/log): request logging with slow-call warnings.
+- [Polly](/modules/polly): synchronous retry helper.
+- [Mapster](/modules/mapster): mapping configuration and mapper registration.
+
+## Security and Operations
+
+- [JWT](/modules/jwt): bearer authentication and default authorization policies.
+- [OpenAPI](/modules/openapi): OpenAPI document, Swagger UI, and Scalar.
+- [OpenTelemetry](/modules/opentelemetrycollector): logs, metrics, and traces.
+- [Health Check](/modules/healthcheck): liveness and readiness endpoints.
+- [Problem Details](/modules/problemdetails): exception mapping to RFC 7807 responses.
+
+## Testing
+
+- [TestBase](/modules/testbase): integration test fixtures and Testcontainers support.

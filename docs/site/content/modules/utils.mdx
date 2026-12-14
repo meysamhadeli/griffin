@@ -1,0 +1,58 @@
+import { Callout } from 'nextra/components'
+
+# Utils
+
+`Griffin.Utils` contains small helpers shared across Griffin modules: assembly and type discovery, a service locator for code that cannot receive dependencies through its constructor, and a scope that clears the synchronization context.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Utils
+```
+
+## TypeProvider
+
+`TypeProvider` finds types across loaded assemblies. Griffin uses it to locate handlers, mappers, and endpoints.
+
+| Method | Purpose |
+|---|---|
+| `GetTypeFromAnyReferencingAssembly` | Finds a type by name in any assembly that references the current one. |
+| `GetFirstMatchingTypeFromCurrentDomainAssembly` | Returns the first matching type in the current app domain. |
+| `GetReferencedAssemblies` | Lists assemblies referenced by the current assembly. |
+| `GetApplicationPartAssemblies` | Lists the assemblies registered as MVC application parts. |
+
+## ServiceLocator
+
+`ServiceLocator` gives static access to the service provider. Use it only in code that cannot receive services through DI, such as legacy callbacks.
+
+```csharp
+ServiceLocator.SetLocatorProvider(app.Services);
+
+var clock = ServiceLocator.GetInstance<TimeProvider>();
+```
+
+| Member | Purpose |
+|---|---|
+| `Current` | The current service provider. |
+| `SetLocatorProvider(provider)` | Sets the provider the locator uses. |
+| `GetInstance<T>()` | Resolves a service of type `T`. |
+| `GetInstance(Type)` | Resolves a service by type. |
+
+<Callout type="warning">
+Prefer constructor injection. The service locator hides dependencies, so tests have to configure it globally.
+</Callout>
+
+## NoSynchronizationContextScope
+
+`NoSynchronizationContextScope.Enter()` removes the synchronization context for the duration of a `using` block. Use it around library code that awaits without `ConfigureAwait(false)`:
+
+```csharp
+using (NoSynchronizationContextScope.Enter())
+{
+    await LoadConfigurationAsync();
+}
+```
+
+## Related Modules
+
+- [Web](/modules/web) and [Core](/modules/core) use the type discovery helpers internally.

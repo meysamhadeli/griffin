@@ -1,0 +1,74 @@
+import { Callout } from 'nextra/components'
+
+# Jwt
+
+`Griffin.Jwt` configures JWT bearer authentication with issuer and audience validation, authorization policies for API scopes and roles, and a delegating HTTP handler that forwards the caller's token to downstream services.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Jwt
+```
+
+## Registration
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddJwt();
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.Run();
+```
+
+`AddJwt` reads the `Jwt` configuration section and binds it to the JWT bearer options.
+
+```json
+{
+  "Jwt": {
+    "Authority": "https://identity.example.com",
+    "Audience": "orders-api"
+  }
+}
+```
+
+The bearer handler validates the issuer and the audience against these values.
+
+## Authorization Policies
+
+`AddJwt` registers three policies:
+
+| Policy | Requirement |
+|---|---|
+| `ApiScope` | An authenticated user whose `scope` claim equals the configured `Audience`. |
+| `IdentityConstant.Role.Admin` | An authenticated user in the admin role. |
+| `IdentityConstant.Role.User` | An authenticated user in the user role. |
+
+Apply a policy to an endpoint:
+
+```csharp
+app.MapGet("/orders", () => Results.Ok())
+   .RequireAuthorization(nameof(ApiScope));
+```
+
+## Forwarding Tokens
+
+`AuthHeaderHandler` is a `DelegatingHandler` that copies the incoming `Authorization` header onto outgoing HTTP requests. Add it to an `HttpClient` when one service calls another on behalf of the user:
+
+```csharp
+builder.Services.AddHttpClient<InventoryClient>()
+    .AddHttpMessageHandler<AuthHeaderHandler>();
+```
+
+<Callout type="info">
+Keep `Audience` identical to the `scope` value your identity server issues. A mismatch causes every `ApiScope` request to return `403 Forbidden`.
+</Callout>
+
+## Related Modules
+
+- [Web](/modules/web) hosts the endpoints these policies protect.
+- [OpenApi](/modules/openapi) adds a bearer security scheme to the generated document.

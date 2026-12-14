@@ -1,0 +1,119 @@
+import { Callout } from 'nextra/components'
+
+# Core
+
+`Griffin.Core` is the foundation package. It holds the contracts every other Griffin module builds on: CQRS commands and queries, domain and integration events, entity and aggregate base types, exceptions, and pagination. It has no dependency on a database or message broker, so it is safe to reference from domain and application projects.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Core
+```
+
+## What It Provides
+
+| Area | Types |
+|---|---|
+| CQRS | `ICommand<T>`, `ICommand`, `ICommandHandler<TCommand, TResponse>`, `IQuery<T>`, `IQueryHandler<TQuery, TResponse>` |
+| Events | `IEvent`, `IDomainEvent`, `IIntegrationEvent`, `IInternalCommand`, `IEventDispatcher` |
+| Event mapping | `IEventMapper`, `CompositeEventMapper` |
+| Model | `Entity<TId>`, `Aggregate<TId>`, `IAggregate<TId>`, `IVersion` |
+| Exceptions | `AppException`, `CustomException`, `BadRequestException`, `ConflictException`, `NotFoundException`, `AggregateNotFoundException`, `ValidationException`, `DomainException`, `InternalServerException` |
+| Pagination | `IPageList<T>`, `PageList<T>`, `ApplyPagingAsync` extension |
+
+## CQRS
+
+Commands change state and queries read it. Both are MediatR requests, so you implement a handler per request.
+
+```csharp
+public sealed record CreateOrder(string Reference) : ICommand<Guid>;
+
+public sealed class CreateOrderHandler : ICommandHandler<CreateOrder, Guid>
+{
+    public Task<Guid> Handle(CreateOrder request, CancellationToken cancellationToken)
+    {
+        var orderId = Guid.NewGuid();
+        // persist the order here
+        return Task.FromResult(orderId);
+    }
+}
+
+public sealed record GetOrder(Guid Id) : IQuery<OrderDto>;
+```
+
+Use `ICommand` (without a type argument) for commands that return nothing. It is `ICommand<Unit>` under the hood.
+
+## Entities and Aggregates
+
+`Entity<TId>` provides the audit and concurrency fields every persisted type needs: `Id`, `CreatedAt`, `CreatedBy`, `LastModified`, `LastModifiedBy`, `IsDeleted`, and `Version`.
+
+`Aggregate<TId>` extends `Entity<TId>` and collects domain events raised while the aggregate changes state.
+
+```csharp
+public sealed record Order : Aggregate<Guid>
+{
+    public string Reference { get; private set; } = default!;
+
+    public static Order Create(string reference)
+    {
+        var order = new Order { Id = Guid.NewGuid(), Reference = reference };
+        order.AddDomainEvent(new OrderCreated(order.Id));
+        return order;
+    }
+}
+
+public sealed record OrderCreated(Guid OrderId) : IDomainEvent;
+```
+
+After the aggregate is saved, dequeue the events with `ClearDomainEvents()` and dispatch them through `IEventDispatcher` or the transactional messaging module you use.
+
+## Events
+
+| Type | Purpose |
+|---|---|
+| `IDomainEvent` | Raised inside an aggregate, handled inside the same process. |
+| `IIntegrationEvent` | Published to other services through a broker. |
+| `IInternalCommand` | A command produced by an event and executed within the service. |
+
+`IEvent` provides `EventId`, `OccurredOn`, and `EventType` with default implementations, so event records usually only declare their payload.
+
+`IEventDispatcher` exposes two overloads, `SendAsync<T>(T @event, ...)` and `SendAsync<T>(IReadOnlyList<T> events, ...)`. Both accept an optional `Type` and a `CancellationToken`.
+
+## Mapping Domain Events
+
+`IEventMapper` converts a domain event into an integration event (`MapToIntegrationEvent`) or an internal command (`MapToInternalCommand`). Either method may return `null` when the domain event should not produce that output.
+
+`CompositeEventMapper` combines several mappers so each module can provide its own mapping rules.
+
+## Exceptions
+
+Griffin exceptions carry an HTTP status code that the [ProblemDetails](/modules/problemdetails) module converts into a response.
+
+```csharp
+throw new AppException("Order is already shipped.", HttpStatusCode.Conflict);
+```
+
+Use the typed exceptions (`NotFoundException`, `ConflictException`, and so on) when they match the situation. Use `AppException` for one-off cases.
+
+## Pagination
+
+`ApplyPagingAsync` applies [Sieve](https://github.com/Biarity/Sieve) filtering, sorting, and paging to an `IQueryable<TEntity>`, then returns an `IPageList<TEntity>`.
+
+```csharp
+public sealed record ListOrders(int PageNumber, int PageSize, string? Filters, string? SortOrder)
+    : IQuery<IPageList<OrderDto>>, IPageRequest;
+```
+
+`IPageRequest` exposes `PageNumber`, `PageSize`, `Filters`, and `SortOrder`. Filter and sort strings use Sieve syntax.
+
+The result includes `Items`, `TotalCount`, `TotalPages`, `HasPrevious`, and `HasNext`, which map directly to paged API responses.
+
+<Callout type="info">
+Core has no persistence or messaging code. Those concerns live in the EF Core, Mongo, EventStoreDB, and Wolverine modules.
+</Callout>
+
+## Related Modules
+
+- [Web](/modules/web) exposes commands and queries as HTTP endpoints.
+- [Wolverine](/modules/wolverine) delivers integration events through a message broker.
+- [ProblemDetails](/modules/problemdetails) turns Griffin exceptions into HTTP responses.

@@ -1,0 +1,68 @@
+import { Callout } from 'nextra/components'
+
+# Validation
+
+`Griffin.Validation` runs FluentValidation validators before a MediatR handler executes. If a validator fails, the request stops and the caller receives a validation error. Requests without a validator pass through unchanged.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Validation
+```
+
+## How It Works
+
+`ValidationBehavior<TRequest, TResponse>` runs for every request in the pipeline:
+
+1. It resolves `IValidator<TRequest>` from the service provider.
+2. If no validator is registered, it calls the next step.
+3. Otherwise it validates the request. When the result is invalid, it throws Griffin's `ValidationException` with the first error message.
+
+The check is performed by `HandleValidationAsync`, which you can also call directly:
+
+```csharp
+await validator.HandleValidationAsync(request);
+```
+
+## Usage
+
+Write a validator for each request:
+
+```csharp
+public sealed class CreateOrderValidator : AbstractValidator<CreateOrder>
+{
+    public CreateOrderValidator()
+    {
+        RuleFor(x => x.Reference).NotEmpty().MaximumLength(50);
+    }
+}
+```
+
+FluentValidation finds validators through DI. Register them with `AddValidatorsFromAssemblyContaining<T>()` or `AddValidatorsFromAssembly(...)` from the FluentValidation package.
+
+## Registration
+
+```csharp
+builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly);
+
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+});
+```
+
+Add the behavior before handler-level behaviors such as `EfTxBehavior`, so invalid requests fail before a transaction starts.
+
+## Error Response
+
+`ValidationException` is handled by [ProblemDetails](/modules/problemdetails), which returns a `400 Bad Request` response.
+
+<Callout type="info">
+The behavior throws on the first failing error message only. If clients need every error at once, return a `ValidationResult` from the handler instead.
+</Callout>
+
+## Related Modules
+
+- [ProblemDetails](/modules/problemdetails) formats the validation error.
+- [Core](/modules/core) defines the `ValidationException` type.

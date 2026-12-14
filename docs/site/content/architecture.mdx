@@ -1,0 +1,65 @@
+---
+title: Architecture
+description: How the Griffin modules are layered, which module owns which concern, and how dependencies flow between them.
+---
+
+import { Callout } from 'nextra/components'
+
+# Architecture
+
+Griffin is a set of focused class libraries. Each module owns one concern and exposes a registration extension method. A service adds only the modules it uses.
+
+## Ownership
+
+- `Core` owns events, CQRS contracts, exceptions, and shared models. Other modules depend on it, and it depends on nothing else in Griffin.
+- `Web` owns ASP.NET Core registration, API versioning, and web-facing helpers.
+- Persistence modules (`EFCore`, `Mongo`, `EventStoreDB`) own their provider packages and registration.
+- `Wolverine`, `Caching`, `Validation`, `Log`, and `Polly` add cross-cutting behavior, mostly as MediatR pipeline behaviors or messaging setup.
+- `OpenApi`, `OpenTelemetryCollector`, and `HealthCheck` own observability and operational endpoints.
+- `Jwt`, `ProblemDetails`, `Mapster`, and `Utils` provide focused integration helpers.
+- `TestBase` provides fixtures for integration tests.
+
+## Dependency Flow
+
+```mermaid
+flowchart LR
+    Web --> Utils
+    EFCore --> Core
+    EFCore --> Polly
+    EFCore --> Web
+    Mongo --> Core
+    Mongo --> Web
+    EventStoreDB --> Core
+    EventStoreDB --> Utils
+    EventStoreDB --> Web
+    Wolverine --> Core
+    Wolverine --> Web
+    Validation --> Core
+    ProblemDetails --> Core
+    Jwt --> Core
+    Jwt --> Web
+    OpenTelemetryCollector --> Core
+    OpenTelemetryCollector --> Web
+    TestBase --> Core
+    TestBase --> EFCore
+    TestBase --> Mongo
+    TestBase --> Web
+    HealthCheck --> EFCore
+    HealthCheck --> EventStoreDB
+    HealthCheck --> Mongo
+    HealthCheck --> Web
+    HealthCheck --> Wolverine
+```
+
+The diagram shows the project references in each module's `.csproj`. Modules without a Griffin reference, such as `Caching`, `Log`, `OpenApi`, and `Mapster`, depend only on NuGet packages.
+
+## Rules
+
+- Keep NuGet references in the module that uses them. There is no shared dependency project.
+- Add a `ProjectReference` only when a module needs source APIs from another Griffin module.
+- Prefer abstractions in `Core` over new cross-module contracts.
+- Public registration goes through an `Extensions.cs` file in the owning module.
+
+<Callout type="info">
+Each module page lists its registration calls and configuration keys. See the [module catalog](/modules) for the full list.
+</Callout>

@@ -1,0 +1,112 @@
+import { Callout } from 'nextra/components'
+
+# Mongo
+
+`Griffin.Mongo` integrates MongoDB with a context, a generic repository, and a unit of work. It supports multi-document transactions through the context, so a command can write several collections atomically.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Mongo
+```
+
+## Registration
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddMongoDbContext<OrdersMongoContext>(options =>
+{
+    options.DatabaseName = "orders";
+});
+
+var app = builder.Build();
+app.Run();
+```
+
+Two overloads exist:
+
+| Overload | Use when |
+|---|---|
+| `AddMongoDbContext<TContext>(builder, configurator?)` | Registering in a `WebApplicationBuilder`. |
+| `AddMongoDbContext<TContextService, TContextImplementation>(services, configuration, configurator?)` | Registering the context behind an interface. |
+
+Options bind from the `MongoOptions` configuration section. If the `mongo` connection string is set (for example, by Aspire), it overrides `MongoOptions.ConnectionString`.
+
+```json
+{
+  "MongoOptions": {
+    "ConnectionString": "mongodb://localhost:27017",
+    "DatabaseName": "orders"
+  }
+}
+```
+
+| Option | Purpose |
+|---|---|
+| `ConnectionString` | MongoDB connection string. |
+| `DatabaseName` | Database used by the context. |
+| `UniqueId` | Identifier used for the options instance. |
+
+## Context
+
+Derive from `MongoDbContext` and expose the collections you need.
+
+```csharp
+public sealed class OrdersMongoContext(IOptions<MongoOptions> options)
+    : MongoDbContext(options)
+{
+    public IMongoCollection<Order> Orders => GetCollection<Order>();
+}
+```
+
+The base class provides:
+
+| Member | Purpose |
+|---|---|
+| `GetCollection<T>()` | Returns the collection for `T`. |
+| `SaveChangesAsync` | Saves pending changes. |
+| `BeginTransactionAsync`, `CommitTransactionAsync`, `RollbackTransaction` | Manage a multi-document transaction. |
+| `AddCommand(Func<Task>)` | Queues a write operation. |
+| `ExecuteTransactionalAsync(Func<Task>)` | Runs the given action inside a transaction. |
+
+## Repositories
+
+The repository abstractions are:
+
+| Interface | Purpose |
+|---|---|
+| `IRepository<TEntity, TId>` | Full read and write access to an entity by ID. |
+| `IRepository<TEntity>` | Same, for entities whose ID type is implied. |
+| `IReadRepository` | Read-only operations. |
+| `IWriteRepository` | Write operations. |
+| `IMongoRepository` | Mongo-specific operations. |
+
+The repository methods are:
+
+```csharp
+Task<TEntity?> FindByIdAsync(TId id, ...);
+Task<TEntity?> FindOneAsync(Expression<Func<TEntity, bool>> predicate, ...);
+Task<IReadOnlyList<TEntity>> FindAsync(Expression<Func<TEntity, bool>> predicate, ...);
+Task<IReadOnlyList<TEntity>> GetAllAsync(...);
+Task<TEntity> AddAsync(TEntity entity, ...);
+Task<TEntity> UpdateAsync(TEntity entity, ...);
+Task DeleteAsync(TEntity entity, ...);
+Task DeleteAsync(Expression<Func<TEntity, bool>> predicate, ...);
+Task DeleteByIdAsync(TId id, ...);
+Task DeleteRangeAsync(IReadOnlyList<TEntity> entities, ...);
+```
+
+## Unit of Work
+
+`IUnitOfWork` and `IUnitOfWork<TContext>` group repository changes so they commit together. `MongoUnitOfWork` is the implementation. Inject `IUnitOfWork<TContext>` when a handler writes to more than one collection.
+
+<Callout type="info">
+Multi-document transactions require MongoDB to run as a replica set. A standalone local instance rejects transactional writes.
+</Callout>
+
+## Related Modules
+
+- [Core](/modules/core) defines the aggregate and entity types you store.
+- [EventStoreDB](/modules/eventstoredb) is the alternative when you need event sourcing instead of document storage.
+- [TestBase](/modules/testbase) starts a MongoDB container for integration tests.

@@ -1,0 +1,105 @@
+import { Callout } from 'nextra/components'
+
+# EF Core
+
+`Griffin.EFCore` configures Entity Framework Core against PostgreSQL with Npgsql. It handles connection string resolution, snake_case naming, migrations, a transactional base `DbContext`, a seeding pipeline, and a MediatR behavior that wraps commands in a transaction.
+
+## Installation
+
+```bash
+dotnet add package Griffin.EFCore
+```
+
+## Registration
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddCustomDbContext<AppDbContext>("OrdersDb");
+
+var app = builder.Build();
+
+app.UseMigration<AppDbContext>();
+
+app.Run();
+```
+
+`AddCustomDbContext<TContext>` requires `TContext` to derive from `DbContext` and implement `IDbContext`. It:
+
+1. Reads the connection string named by `connectionName` (kebab-cased, so `"OrdersDb"` becomes `orders-db`) from `ConnectionStrings`.
+2. Falls back to `PostgresOptions.ConnectionString` when that name is not set.
+3. Throws `ArgumentException` when neither source provides a value.
+4. Calls `UseNpgsql` and `UseSnakeCaseNamingConvention`, and sets the migrations assembly to the assembly that contains `TContext`.
+5. Registers `IDbContext` and `ISeedManager`.
+
+The connection name is optional. Omit it to use `PostgresOptions` only.
+
+```json
+{
+  "ConnectionStrings": {
+    "orders-db": "Host=localhost;Port=5432;Database=orders;Username=postgres;Password=postgres"
+  }
+}
+```
+
+<Callout type="warning">
+`AddCustomDbContext` sets the `Npgsql.EnableLegacyTimestampBehavior` AppContext switch to `true`. Keep this in mind when your application also relies on `timestamp with time zone` semantics.
+</Callout>
+
+## Transactional DbContext
+
+Derive your context from `AppDbContextBase`. It provides:
+
+| Member | Purpose |
+|---|---|
+| `BeginTransactionAsync` | Starts a transaction. |
+| `CommitTransactionAsync` | Commits the current transaction. |
+| `RollbackTransactionAsync` | Rolls back the current transaction. |
+| `ExecuteTransactionalAsync` | Saves changes inside a transaction. |
+| `SaveChangesAsync` | Overrides the EF Core save and applies the base class's save handling. |
+| `GetDomainEvents` | Returns domain events raised by tracked aggregates. |
+
+```csharp
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+    : AppDbContextBase(options)
+{
+    public DbSet<Order> Orders => Set<Order>();
+}
+```
+
+## Transaction Behavior
+
+`EfTxBehavior<TRequest, TResponse>` is a MediatR pipeline behavior. It wraps a request in a database transaction, so a command either commits all of its changes or none of them.
+
+Register it with MediatR in the order you want it to run:
+
+```csharp
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+    cfg.AddOpenBehavior(typeof(EfTxBehavior<,>));
+});
+```
+
+## Seeding
+
+Implement `IDataSeeder` for reference data that every environment needs, and `ITestDataSeeder` for data used only by tests. `ISeedManager` runs them:
+
+- `ExecuteSeedAsync` runs the `IDataSeeder` implementations.
+- `ExecuteTestSeedAsync` runs the `ITestDataSeeder` implementations.
+
+`UseMigration<TContext>` applies pending migrations at startup.
+
+## Model Helpers
+
+`DesignTimeDbContextFactoryBase` lets `dotnet ef` create the context at design time, so migrations can be added without starting the host.
+
+<Callout type="info">
+The `EfTxBehavior` pattern works for commands. Queries that do not change data usually do not need a transaction, so register the behavior for commands only if you want to avoid wrapping reads.
+</Callout>
+
+## Related Modules
+
+- [Core](/modules/core) defines the aggregates and domain events that the context stores.
+- [Wolverine](/modules/wolverine) can persist outgoing messages in the same transaction through its persistence connection.
+- [TestBase](/modules/testbase) provides `TestWriteFixture` for running tests against a real PostgreSQL container.

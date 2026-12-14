@@ -1,0 +1,98 @@
+import { Callout } from 'nextra/components'
+
+# Getting Started
+
+This page creates a small ASP.NET Core service and adds the Griffin libraries most services start with. Each library is a separate NuGet package, so you can add more later without changing the rest of the application.
+
+Also see the [Tutorial](/tutorials/cqrs-endpoint) for a full CQRS example.
+
+## Create the Project
+
+```bash
+dotnet new web -n Orders.Api
+cd Orders.Api
+```
+
+## Install the Packages
+
+Install the packages your service uses. This example uses the foundation libraries:
+
+```bash
+dotnet add package Griffin.Core
+dotnet add package Griffin.Web
+dotnet add package Griffin.OpenApi
+dotnet add package Griffin.ProblemDetails
+dotnet add package Griffin.HealthCheck
+```
+
+<Callout type="info">
+Add a package to the project that uses it. Griffin does not provide a shared dependency package, so each library declares its own NuGet references.
+</Callout>
+
+## Register Griffin
+
+Replace `Program.cs` with the following composition. Each call registers one integration:
+
+```csharp
+using Griffin.HealthCheck;
+using Griffin.OpenApi;
+using Griffin.ProblemDetails;
+using Griffin.Web;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddMinimalEndpoints();
+builder.Services.AddCustomVersioning();
+builder.Services.AddAspnetOpenApi();
+builder.Services.AddCustomHealthCheck();
+
+var app = builder.Build();
+
+app.UseCorrelationId();
+app.UseCustomProblemDetails();
+app.MapMinimalEndpoints();
+app.UseAspnetOpenApi();
+app.UseCustomHealthCheck();
+
+app.Run();
+```
+
+<Callout type="warning">
+When `HealthOptions.Enabled` is true, `AddCustomHealthCheck` always adds a RabbitMQ probe, and adds MongoDB, PostgreSQL, and EventStoreDB probes when their connection strings are set. Start RabbitMQ or set `HealthOptions.Enabled` to `false` for this quick start. See [Health Check](/modules/healthcheck).
+</Callout>
+
+## Add an Endpoint
+
+Create a minimal endpoint by implementing `IMinimalEndpoint`:
+
+```csharp
+using Griffin.Web;
+using Microsoft.AspNetCore.Routing;
+
+public sealed class HelloEndpoint : IMinimalEndpoint
+{
+    public IEndpointRouteBuilder MapEndpoint(IEndpointRouteBuilder builder)
+    {
+        builder.MapGet("/hello", () => Results.Ok(new { Message = "Hello from Griffin" }));
+        return builder;
+    }
+}
+```
+
+`MapMinimalEndpoints` discovers each implementation and maps it when the application starts.
+
+## Run the Service
+
+```bash
+dotnet run
+```
+
+Open the OpenAPI document and Scalar UI at `/openapi/v1.json` and `/scalar`. Check the health endpoint at `/health`.
+
+## Next Steps
+
+- Add persistence with [EF Core](/modules/efcore), [MongoDB](/modules/mongo), or [EventStoreDB](/modules/eventstoredb).
+- Add pipeline behaviors with [Validation](/modules/validation), [Caching](/modules/caching), and [Logging](/modules/log).
+- Secure endpoints with [JWT](/modules/jwt).
+- Export telemetry with [OpenTelemetry](/modules/opentelemetrycollector).
+- Read the [Architecture](/architecture) page to see how the libraries relate.

@@ -1,0 +1,82 @@
+import { Callout } from 'nextra/components'
+import Link from 'next/link'
+import Image from 'next/image'
+import logo from '../public/griffin-logo.png'
+
+<div style={{ textAlign: 'center', margin: '2rem 0' }}>
+  <Image src={logo} alt="Griffin logo" width={160} height={160} priority />
+  <h1 style={{ margin: '1rem 0 0.5rem' }}>Griffin</h1>
+  <p style={{ fontSize: '1.2rem', opacity: 0.85 }}>Reusable .NET building blocks for production-ready web services.</p>
+  <Link
+    href="/getting-started"
+    style={{
+      display: 'inline-block',
+      marginTop: '1.5rem',
+      padding: '1rem 2.5rem',
+      fontSize: '1.25rem',
+      fontWeight: 700,
+      borderRadius: '0.5rem',
+      background: '#512BD4',
+      color: '#fff',
+      textDecoration: 'none'
+    }}
+  >
+    Get Started
+  </Link>
+</div>
+
+Griffin is a collection of independent .NET class libraries for building cloud-native, production-ready web services with ASP.NET Core. Each library owns one integration, so you install and register only what your service needs.
+
+<Callout type="info">
+Griffin targets .NET 10. Every package is published to NuGet with the same version for each release.
+</Callout>
+
+## What You Get
+
+- **Domain and CQRS contracts** with `Griffin.Core`: aggregates, domain events, commands, queries, and exceptions.
+- **ASP.NET Core building blocks** with `Griffin.Web`: minimal endpoint discovery, API versioning, and correlation IDs.
+- **Persistence** with `Griffin.EFCore`, `Griffin.Mongo`, and `Griffin.EventStoreDB`.
+- **Messaging** with `Griffin.Wolverine`.
+- **Pipeline behaviors** for caching, validation, and logging through MediatR.
+- **Operations** for JWT authentication, OpenAPI, OpenTelemetry, health checks, and RFC 7807 problem details.
+- **Testing support** with `Griffin.TestBase`.
+
+## How to Read These Docs
+
+- Start with [Getting Started](/getting-started) to create a service and install the first packages.
+- Read [Architecture](/architecture) to understand how the libraries depend on each other.
+- Follow the [Tutorial](/tutorials/cqrs-endpoint) to build a complete CQRS endpoint.
+- Use the [Libraries](/modules) section as a reference for each package's registration, configuration, and behavior.
+
+## Package Catalog
+
+| Package | Purpose |
+| --- | --- |
+| [Core](/modules/core) | Domain, CQRS, events, exceptions, and pagination contracts |
+| [Web](/modules/web) | Minimal endpoints, API versioning, correlation IDs, and options helpers |
+| [EF Core](/modules/efcore) | PostgreSQL context registration, migrations, seeding, and auditing |
+| [MongoDB](/modules/mongo) | MongoDB contexts, repositories, and unit-of-work abstractions |
+| [EventStoreDB](/modules/eventstoredb) | Event-sourced aggregates, projections, and subscriptions |
+| [Wolverine](/modules/wolverine) | Durable messaging with PostgreSQL inbox and outbox |
+| [Caching](/modules/caching) | Request caching and cache invalidation behaviors |
+| [Validation](/modules/validation) | FluentValidation pipeline behavior |
+| [Logging](/modules/log) | Request logging behavior with slow-call warnings |
+| [Polly](/modules/polly) | Synchronous retry helper |
+| [JWT](/modules/jwt) | Bearer authentication and default authorization policies |
+| [OpenAPI](/modules/openapi) | OpenAPI document, Swagger UI, and Scalar |
+| [OpenTelemetry](/modules/opentelemetrycollector) | Logs, metrics, and traces with configurable exporters |
+| [Health Check](/modules/healthcheck) | Liveness and readiness endpoints with provider probes |
+| [Problem Details](/modules/problemdetails) | Exception-to-status mapping as RFC 7807 responses |
+| [Mapster](/modules/mapster) | Mapping configuration and mapper registration |
+| [Utils](/modules/utils) | Type discovery, service locator, and synchronization helpers |
+| [TestBase](/modules/testbase) | Integration-test fixtures and Testcontainers support |
+
+## Requirements
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- PostgreSQL, MongoDB, EventStoreDB, or RabbitMQ only when the matching library is used
+- Docker for integration tests and local infrastructure
+
+## Source and License
+
+Source code is on [GitHub](https://github.com/meysamhadeli/Griffin). Griffin is available under the [MIT License](https://github.com/meysamhadeli/Griffin/blob/main/LICENSE).

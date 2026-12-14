@@ -1,0 +1,64 @@
+import { Callout } from 'nextra/components'
+
+# Mapster
+
+`Griffin.Mapster` registers Mapster as the object mapper for your service. It scans the given assemblies for mapping configurations, applies them to Mapster's global settings, and registers a singleton `IMapper` for dependency injection.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Mapster
+```
+
+## Registration
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddCustomMapster(typeof(Program).Assembly);
+
+var app = builder.Build();
+app.Run();
+```
+
+`AddCustomMapster` calls `TypeAdapterConfig.GlobalSettings.Scan(assemblies)`, so any `IRegister` implementation in those assemblies is applied once at startup.
+
+## Defining Mappings
+
+Implement `IRegister` in the assembly you pass to `AddCustomMapster`:
+
+```csharp
+public sealed class OrderMappingRegister : IRegister
+{
+    public void Register(TypeAdapterConfig config)
+    {
+        config.NewConfig<Order, OrderDto>()
+            .Map(dest => dest.Status, src => src.Status.ToString());
+    }
+}
+```
+
+## Using the Mapper
+
+Inject `IMapper` where you need to map objects:
+
+```csharp
+public sealed class GetOrderHandler(IMapper mapper, IOrderRepository orders)
+    : IQueryHandler<GetOrder, OrderDto>
+{
+    public async Task<OrderDto> Handle(GetOrder request, CancellationToken cancellationToken)
+    {
+        var order = await orders.GetAsync(request.Id, cancellationToken);
+        return mapper.Map<OrderDto>(order);
+    }
+}
+```
+
+<Callout type="info">
+Because the mapper is a singleton, it reads the global configuration once. Register all mappings during startup, not at request time.
+</Callout>
+
+## Related Modules
+
+- [Core](/modules/core) defines the aggregates you map from.
+- [Web](/modules/web) returns the mapped DTOs from endpoints.

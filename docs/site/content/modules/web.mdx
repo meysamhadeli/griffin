@@ -1,0 +1,120 @@
+import { Callout } from 'nextra/components'
+
+# Web
+
+`Griffin.Web` provides the ASP.NET Core building blocks that most Griffin services share: minimal endpoint discovery, API versioning, correlation IDs, typed options binding, service replacement helpers for tests, and a base controller.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Web
+```
+
+## Registration
+
+Call the registrations in `Program.cs` before `builder.Build()`.
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddMinimalEndpoints(ServiceLifetime.Scoped, typeof(Program).Assembly);
+builder.Services.AddCustomVersioning();
+
+var app = builder.Build();
+
+app.UseCorrelationId();
+app.MapMinimalEndpoints();
+
+app.Run();
+```
+
+| Method | Purpose |
+|---|---|
+| `AddMinimalEndpoints(lifetime, params Assembly[])` | Scans the assemblies for `IMinimalEndpoint` implementations and registers them with the given lifetime (default `Scoped`). |
+| `MapMinimalEndpoints()` | Maps every discovered endpoint onto the route builder. |
+| `AddCustomVersioning(configure?)` | Registers API versioning with defaults listed below. |
+| `UseCorrelationId()` | Reads or creates a correlation ID for each request. |
+
+## Minimal Endpoints
+
+Each endpoint is a class that implements `IMinimalEndpoint`. Griffin discovers it at startup, so you do not register each one by hand.
+
+```csharp
+public sealed class GetOrderEndpoint : IMinimalEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/orders/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
+            Results.Ok(await sender.Send(new GetOrder(id), ct)));
+    }
+}
+```
+
+Because endpoints are plain classes, you can keep one endpoint per feature folder, which fits the vertical slice layout.
+
+## API Versioning
+
+`AddCustomVersioning` sets these defaults:
+
+| Option | Value |
+|---|---|
+| `ReportApiVersions` | `true`, so responses include the supported versions |
+| `DefaultApiVersion` | `1.0` |
+| `AssumeDefaultVersionWhenUnspecified` | `true` |
+
+Pass a configurator to change any of them.
+
+```csharp
+builder.Services.AddCustomVersioning(options =>
+{
+    options.DefaultApiVersion = new ApiVersion(2, 0);
+});
+```
+
+## Correlation IDs
+
+`UseCorrelationId()` attaches a correlation ID to each request. Read it anywhere that has an `HttpContext`:
+
+```csharp
+var correlationId = httpContext.GetCorrelationId();
+```
+
+Pass the same ID to downstream calls and log entries to trace one request across services.
+
+## Typed Options
+
+Three helpers bind configuration sections to a class:
+
+```csharp
+var jwt = builder.Configuration.GetOptions<JwtOptions>("Jwt");
+
+builder.Services.AddValidateOptions<JwtOptions>();
+```
+
+`GetOptions<T>` has overloads that take `IConfiguration`, `IServiceCollection`, or `WebApplication`. `AddValidateOptions<T>` validates the options with data annotations at startup, so a bad configuration value fails fast.
+
+## Base Controller and Current User
+
+`BaseController` is a base class for MVC controllers. Inject `ICurrentUserProvider` to read the authenticated user's ID inside a handler or controller.
+
+## Test Helpers
+
+These extensions swap registrations inside a `WebApplicationFactory` or `IServiceCollection`:
+
+| Method | Purpose |
+|---|---|
+| `ReplaceScoped<TService, TImpl>()` | Replaces a scoped registration. |
+| `ReplaceTransient<TService, TImpl>()` | Replaces a transient registration. |
+| `ReplaceSingleton<TService, TImpl>()` | Replaces a singleton registration. |
+| `Unregister<TService>()` | Removes a registration. |
+| `ReplaceServiceWithSingletonMock<T>()` | Replaces a service with a singleton mock. |
+
+<Callout type="info">
+Use these helpers in [TestBase](/modules/testbase) fixtures to replace external services, such as payment gateways, with fakes.
+</Callout>
+
+## Related Modules
+
+- [OpenApi](/modules/openapi) documents the endpoints and versions registered here.
+- [ProblemDetails](/modules/problemdetails) formats errors returned by endpoints.
+- [Jwt](/modules/jwt) adds authentication in front of these endpoints.

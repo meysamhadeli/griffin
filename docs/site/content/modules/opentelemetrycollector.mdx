@@ -1,0 +1,66 @@
+import { Callout } from 'nextra/components'
+
+# OpenTelemetryCollector
+
+`Griffin.OpenTelemetryCollector` configures OpenTelemetry metrics, tracing, and logging from one options class. It selects exporters through flags, adds Griffin's own activity sources for command and query handlers, and exposes a Prometheus scraping endpoint when that exporter is enabled.
+
+## Installation
+
+```bash
+dotnet add package Griffin.OpenTelemetryCollector
+```
+
+## Registration
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddCustomObservability();
+
+var app = builder.Build();
+
+app.UseCustomObservability();
+app.Run();
+```
+
+`AddCustomObservability` reads `ObservabilityOptions` and configures the enabled signals. `UseCustomObservability` maps the Prometheus scraping endpoint when `UsePrometheusExporter` is `true`.
+
+## Configuration
+
+```json
+{
+  "ObservabilityOptions": {
+    "ServiceName": "orders-api",
+    "MetricsEnabled": true,
+    "TracingEnabled": true,
+    "LoggingEnabled": true,
+    "UseOTLPExporter": true
+  }
+}
+```
+
+| Option | Purpose |
+|---|---|
+| `ServiceName` | Resource name attached to all telemetry. |
+| `MetricsEnabled` | Turns metrics collection on. |
+| `TracingEnabled` | Turns tracing on. |
+| `LoggingEnabled` | Exports log records through OpenTelemetry. |
+| `UsePrometheusExporter` | Maps a Prometheus scraping endpoint on `UseCustomObservability`. |
+| `UseConsoleExporter` | Writes telemetry to the console, useful for local debugging. |
+| `UseOTLPExporter` | Sends telemetry to an OTLP collector. |
+| `UseAspireOTLPExporter` | Sends telemetry to the Aspire dashboard. |
+| `UseJaegerExporter` | Sends traces to Jaeger. |
+| `UseZipkinExporter` | Sends traces to Zipkin. |
+| `UseGrafanaExporter` | Sends telemetry to a Grafana stack. |
+
+Enable one or more exporters. Each exporter is independent, so you can send traces to Jaeger and metrics to Prometheus at the same time.
+
+## Tracing Details
+
+- Health check paths (`/health` and `/alive`) are excluded from traces, so probe traffic does not fill your backend.
+- Griffin adds activity sources for command and query handling, so handler work can appear in traces alongside HTTP spans.
+
+## Related Modules
+
+- [Log](/modules/log) writes the request log entries that these exporters forward.
+- [HealthCheck](/modules/healthcheck) exposes the probe endpoints excluded from tracing.

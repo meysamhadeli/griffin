@@ -1,0 +1,49 @@
+import { Callout } from 'nextra/components'
+
+# OpenApi
+
+`Griffin.OpenApi` generates an OpenAPI document with ASP.NET Core's built-in OpenAPI support, adds a bearer security scheme, and serves Swagger UI with one entry per discovered API version.
+
+## Installation
+
+```bash
+dotnet add package Griffin.OpenApi
+```
+
+## Registration
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddCustomVersioning();
+builder.Services.AddAspnetOpenApi();
+
+var app = builder.Build();
+
+app.UseAspnetOpenApi();
+app.MapMinimalEndpoints();
+
+app.Run();
+```
+
+| Method | Purpose |
+|---|---|
+| `AddAspnetOpenApi()` | Registers the `v1` OpenAPI document with the `SecuritySchemeDocumentTransformer`. |
+| `UseAspnetOpenApi()` | Maps the OpenAPI JSON endpoint and Swagger UI. |
+
+## What Gets Generated
+
+- The document is served at `/openapi/v1.json`.
+- `SecuritySchemeDocumentTransformer` adds a bearer security scheme, so protected endpoints show an Authorize button in the UI.
+- `UseAspnetOpenApi()` builds a Swagger UI entry for each API version returned by `DescribeApiVersions()`.
+
+`DescribeApiVersions()` comes from the versioning setup, so call `AddCustomVersioning()` before `AddAspnetOpenApi()`. Without it, the Swagger UI has no version list.
+
+<Callout type="info">
+Set the endpoint names, summaries, and response types on your minimal endpoints with `WithName`, `WithSummary`, and `Produces<T>()`. The generated document uses this metadata.
+</Callout>
+
+## Related Modules
+
+- [Web](/modules/web) provides the endpoints and versioning this document describes.
+- [Jwt](/modules/jwt) supplies the authentication the security scheme refers to.

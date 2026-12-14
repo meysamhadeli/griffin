@@ -9,6 +9,7 @@
 <p align="center">Reusable .NET building blocks for production-ready web services.</p>
 
 <p align="center">
+	<a href="https://www.nuget.org/packages/Griffin.Core"><img src="https://img.shields.io/nuget/v/Griffin.Core?style=flat-square&label=NuGet&color=004880" alt="Griffin.Core NuGet version"></a>
 	<img src="https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square" alt=".NET 10">
 	<img src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square" alt="MIT License">
 	<img src="https://img.shields.io/badge/AI--Ready-11%2F12-brightgreen?style=flat-square" alt="AI-Ready 11 of 12">

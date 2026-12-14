@@ -1,0 +1,62 @@
+import { Callout } from 'nextra/components'
+
+# Caching
+
+`Griffin.Caching` adds two MediatR pipeline behaviors that cache query responses and remove cache entries when commands run. Caching is opt-in per request: a request type implements an interface, and the behavior applies only to that type.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Caching
+```
+
+## Behaviors
+
+| Behavior | Applies to | Effect |
+|---|---|---|
+| `CachingBehavior<TRequest, TResponse>` | Requests that implement `ICacheRequest` | Returns a cached response for `CacheKey` when one exists. Otherwise runs the handler and stores the result. |
+| `InvalidateCachingBehavior<TRequest, TResponse>` | Requests that implement `IInvalidateCacheRequest` | Removes the cache entry for `CacheKey`. |
+
+Both behaviors use `IEasyCachingProviderFactory` from [EasyCaching](https://github.com/dotnetcore/EasyCaching). Configure an EasyCaching provider in your application before you use these behaviors.
+
+## Usage
+
+Mark a query as cacheable:
+
+```csharp
+public sealed record GetOrder(Guid Id) : IQuery<OrderDto>, ICacheRequest
+{
+    public string CacheKey => $"order:{Id}";
+}
+```
+
+Invalidate the same key from a command that changes the order:
+
+```csharp
+public sealed record UpdateOrder(Guid Id, string Reference) : ICommand, IInvalidateCacheRequest
+{
+    public string CacheKey => $"order:{Id}";
+}
+```
+
+## Registration
+
+Register the behaviors with MediatR in the order you want them to run:
+
+```csharp
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+    cfg.AddOpenBehavior(typeof(CachingBehavior<,>));
+    cfg.AddOpenBehavior(typeof(InvalidateCachingBehavior<,>));
+});
+```
+
+<Callout type="info">
+Use one cache key per resource and build it from the resource ID. Commands and queries that share a key stay consistent, because invalidation removes exactly the entry the query reads.
+</Callout>
+
+## Related Modules
+
+- [Validation](/modules/validation) and [Log](/modules/log) are common companions in the same pipeline.
+- [Core](/modules/core) defines the `IQuery` and `ICommand` contracts used with these behaviors.

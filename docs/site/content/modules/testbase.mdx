@@ -1,0 +1,71 @@
+import { Callout } from 'nextra/components'
+
+# TestBase
+
+`Griffin.TestBase` provides reusable integration-test fixtures. It starts real infrastructure in Docker through Testcontainers, so tests run against PostgreSQL, MongoDB, RabbitMQ, and EventStoreDB instead of mocks. It is support code for your test projects, not a test project itself.
+
+## Installation
+
+```bash
+dotnet add package Griffin.TestBase
+```
+
+Docker must be running on the machine that executes the tests.
+
+## Fixtures
+
+| Fixture | Purpose |
+|---|---|
+| `TestFixture<TEntryPoint>` | Hosts your application with `WebApplicationFactory`, runs the containers it needs, and sends messages. |
+| `TestWriteFixture<TEntryPoint, TWContext>` | Extends `TestFixture` with `ExecuteDbContextAsync` for writing and reading through a database context. |
+
+`TestFixture` provides these helpers:
+
+| Member | Purpose |
+|---|---|
+| `SendAsync(IRequest)` | Sends a MediatR request through the hosted application. |
+| `Publish` | Publishes a message to the broker. |
+| `WaitForPublishing` | Waits until published messages are processed. |
+| `WaitUntilAsync` | Polls a condition until it is true or times out. |
+
+## Usage
+
+```csharp
+public sealed class OrdersFixture : TestWriteFixture<Program, AppDbContext>
+{
+}
+
+public sealed class CreateOrderTests(OrdersFixture fixture) : IClassFixture<OrdersFixture>
+{
+    [Fact]
+    public async Task Creates_order()
+    {
+        await fixture.SendAsync(new CreateOrder("ORD-1"));
+
+        // assert the expected state through the database context or a query
+    }
+}
+```
+
+To replace external services inside the test host, use the `Replace*` helpers from [Web](/modules/web) in the fixture's host setup.
+
+## Container Options
+
+`TestContainers` options classes set the image and credentials for each container. The defaults are:
+
+| Container | Default image | Credentials |
+|---|---|---|
+| PostgreSQL | `postgres:17` | Set in the options class. |
+| RabbitMQ | `rabbitmq:4.3.6-management` | `guest` / `guest` |
+
+Change these in the options class when your environment uses different images or credentials.
+
+<Callout type="info">
+Containers start once per fixture, not once per test, so keep related tests in the same class to share the startup cost.
+</Callout>
+
+## Related Modules
+
+- [Web](/modules/web) provides the test helpers used in fixture setup.
+- [EFCore](/modules/efcore), [Mongo](/modules/mongo), and [EventStoreDB](/modules/eventstoredb) are the persistence modules these containers support.
+- [Wolverine](/modules/wolverine) is the messaging module that `Publish` and `WaitForPublishing` exercise.

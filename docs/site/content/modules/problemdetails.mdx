@@ -1,0 +1,65 @@
+import { Callout } from 'nextra/components'
+
+# ProblemDetails
+
+`Griffin.ProblemDetails` converts exceptions and empty error responses into RFC 7807 `application/problem+json` bodies, so every error from your API has the same shape.
+
+## Installation
+
+```bash
+dotnet add package Griffin.ProblemDetails
+```
+
+## Registration
+
+```csharp
+var app = builder.Build();
+
+app.UseCustomProblemDetails();
+app.MapMinimalEndpoints();
+
+app.Run();
+```
+
+Call `UseCustomProblemDetails` before the endpoints are mapped, so it wraps them.
+
+## How Errors Are Mapped
+
+`UseCustomProblemDetails` registers two middleware pieces:
+
+| Middleware | Handles |
+|---|---|
+| `UseExceptionHandler` | Exceptions thrown by endpoints and handlers. |
+| `UseStatusCodePages` | Responses with an error status code and no body, such as a bare `404`. |
+
+Exception mapping:
+
+| Exception | Status |
+|---|---|
+| `ConflictException` | `409 Conflict` |
+| `ValidationException` | `400 Bad Request`, with the validation message |
+
+Status-code responses use the reason phrase as the `detail` and include the numeric status.
+
+## Example Response
+
+Throwing `new ConflictException(...)` from a handler produces a body like this:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc7231#section-6.5.8",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Order reference already exists."
+}
+```
+
+<Callout type="info">
+Client code can switch on `status` and `title` without parsing the message, so keep messages readable for humans and use the status code for logic.
+</Callout>
+
+## Related Modules
+
+- [Core](/modules/core) defines the exceptions this middleware maps.
+- [Validation](/modules/validation) throws `ValidationException` when a request is invalid.
+- [Web](/modules/web) hosts the endpoints whose errors are formatted here.

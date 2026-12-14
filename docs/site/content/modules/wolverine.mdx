@@ -1,0 +1,73 @@
+import { Callout } from 'nextra/components'
+
+# Wolverine
+
+`Griffin.Wolverine` configures [Wolverine](https://wolverinefx.net) for messaging. It adds a durable inbox and outbox backed by PostgreSQL, a RabbitMQ transport, and an event dispatcher that turns domain events into integration messages.
+
+## Installation
+
+```bash
+dotnet add package Griffin.Wolverine
+```
+
+## Register Wolverine
+
+```csharp
+builder.AddCustomWolverine(
+    builder.Environment,
+    TransportType.RabbitMq,
+    persistenceConnectionName: "OrdersDb",
+    typeof(Program).Assembly);
+```
+
+Parameters:
+
+- `builder.Environment` is the `IWebHostEnvironment` used for environment-specific settings.
+- `transportType` selects the transport. `TransportType.RabbitMq` uses RabbitMQ with auto-provisioned queues and conventional routing; it reads the `rabbitmq` connection string first and falls back to `RabbitMqOptions`. `TransportType.InMemory` registers no external broker, which suits tests and local runs.
+- `persistenceConnectionName` names the PostgreSQL connection used for the durable inbox and outbox. It is resolved from `ConnectionStrings` first, then the `PostgresOptions` section.
+- `assemblies` are included in Wolverine discovery and registered as interop message assemblies.
+
+The registration enables durable inboxes and outboxes on all listeners and sending endpoints, uses EF Core transactions, moves `ValidationException` to the error queue, and retries other exceptions with cooldowns of 200, 400, and 800 ms.
+
+## Publish Domain Events
+
+`EventDispatcher` maps domain events to integration events through `IEventMapper` and publishes each one with Wolverine's `IMessageBus`. Use `CompositeEventMapper` to combine several mappers:
+
+```csharp
+using Griffin.Core;
+using Griffin.Core.Event;
+
+public sealed class OrderEventMapper : IEventMapper
+{
+    public IIntegrationEvent? MapToIntegrationEvent(IDomainEvent @event)
+        => @event is OrderCreated created
+            ? new OrderCreatedIntegrationEvent(created.OrderId, created.Reference)
+            : null;
+
+    public IInternalCommand? MapToInternalCommand(IDomainEvent @event) => null;
+}
+```
+
+`CompositeEventMapper` takes an `IEnumerable<IEventMapper>` and combines several mappers. See the [Core](/modules/core) page for the event contracts.
+
+## Handle Messages
+
+Wolverine discovers handlers in the assemblies you pass to `AddCustomWolverine`. A handler is a class with a `Handle` method that accepts the message type:
+
+```csharp
+public static class OrderCreatedIntegrationEventHandler
+{
+    public static void Handle(OrderCreatedIntegrationEvent message, ILogger<OrderCreatedIntegrationEventHandler> logger)
+        => logger.LogInformation("Order {OrderId} created", message.OrderId);
+}
+```
+
+<Callout type="info">
+When `persistenceConnectionName` is set, the inbox and outbox are stored in PostgreSQL through the EF Core transaction integration. Make sure the database schema for these tables exists before starting the service.
+</Callout>
+
+## Related
+
+- [Core](/modules/core): domain and integration event contracts.
+- [EF Core](/modules/efcore): the database context used for persistence.
+- [Wolverine documentation](https://wolverinefx.net/introduction/getting-started.html): the upstream reference for handlers, sagas, and transports.

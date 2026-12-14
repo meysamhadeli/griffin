@@ -1,0 +1,78 @@
+import { Callout } from 'nextra/components'
+
+# EventStoreDB
+
+`Griffin.EventStoreDB` stores aggregates as event streams in EventStoreDB and adds the pieces around them: event and stream name mapping, projections, and a subscription to the `$all` stream that reads new events and publishes them.
+
+## Installation
+
+```bash
+dotnet add package Griffin.EventStoreDB
+```
+
+## Registration
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddEventStore(builder.Configuration, typeof(Program).Assembly);
+builder.Services.AddEventStoreDB(builder.Configuration);
+builder.Services.AddProjections(typeof(Program).Assembly);
+builder.Services.AddEventStoreDBSubscriptionToAll();
+
+var app = builder.Build();
+app.Run();
+```
+
+| Method | Purpose |
+|---|---|
+| `AddEventStore(configuration, params Assembly[])` | Validates `EventStoreOptions` and scans the assemblies for event types. Defaults to the entry assembly when none are given. |
+| `AddEventStoreDB(configuration, options?)` | Registers the EventStoreDB client and repository. |
+| `AddEventStoreDBSubscriptionToAll(subscriptionOptions?, checkpointToEventStoreDB = true)` | Subscribes to `$all` and processes new events. Checkpoints are stored in EventStoreDB by default. |
+| `AddProjections(params Assembly[])` | Registers `ProjectionPublisher` and scans the assemblies for projections. |
+
+## Configuration
+
+Set the connection string in `EventStoreOptions`, typically under `EventStoreOptions` in configuration:
+
+```json
+{
+  "EventStoreOptions": {
+    "ConnectionString": "esdb://localhost:2113?tls=false"
+  }
+}
+```
+
+The health check module reads the same connection string and adds an EventStoreDB probe when it is set.
+
+## Event and Stream Names
+
+Event records are stored with a type name. Map a type to a stable name so renaming the class does not break existing streams.
+
+```csharp
+EventTypeMapper.AddCustomMap<OrderCreated>("order-created");
+```
+
+`StreamNameMapper` controls the stream each aggregate writes to. Register a custom map when the default naming does not fit your stream conventions:
+
+```csharp
+StreamNameMapper.AddCustomMap<Order>("orders");
+```
+
+<Callout type="warning">
+Event names are part of your persisted data. Once an event is written, do not change its mapped name without adding a migration path.
+</Callout>
+
+## Projections
+
+A projection reads events and builds a read model. Register projections with `AddProjections` and implement them for the events you need. `ProjectionPublisher` dispatches each event to the projections registered for its type.
+
+## Subscription
+
+`AddEventStoreDBSubscriptionToAll` starts a background subscription to `$all`. It runs as a hosted worker and routes new events to the publisher. Pass `EventStoreDBSubscriptionToAllOptions` to control the subscription behavior. Set `checkpointToEventStoreDB` to `false` to keep checkpoints out of EventStoreDB.
+
+## Related Modules
+
+- [Core](/modules/core) defines the aggregates and domain events you append.
+- [Wolverine](/modules/wolverine) publishes integration events that the subscription does not cover.
+- [TestBase](/modules/testbase) starts an EventStoreDB container for integration tests.
