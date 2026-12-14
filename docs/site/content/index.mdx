@@ -3,9 +3,9 @@ import Link from 'next/link'
 import Image from 'next/image'
 import logo from '../public/griffin-logo.png'
 
-<div style={{ textAlign: 'center', margin: '2rem 0' }}>
-  <Image src={logo} alt="Griffin logo" width={160} height={160} priority />
-  <h1 style={{ margin: '1rem 0 0.5rem' }}>Griffin</h1>
+<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', width: '100%', margin: '2rem 0' }}>
+  <Image src={logo} alt="Griffin logo" width={160} height={160} priority style={{ display: 'block', margin: '0 auto' }} />
+  <h1 style={{ margin: '1rem 0 0.5rem', fontSize: '3rem', fontWeight: 800 }}>Griffin</h1>
   <p style={{ fontSize: '1.2rem', opacity: 0.85 }}>Reusable .NET building blocks for production-ready web services.</p>
   <Link
     href="/getting-started"
