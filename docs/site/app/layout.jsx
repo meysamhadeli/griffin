@@ -19,7 +19,7 @@ export default async function RootLayout({ children }) {
           navbar={
             <Navbar
               logo={<><img src={`${basePath}/griffin-logo.png`} alt="" width="36" height="36" /><strong>Griffin</strong></>}
-              projectLink="https://github.com/meysamhadeli/Griffin"
+              projectLink="https://github.com/meysamhadeli/griffin"
             />
           }
           pageMap={await getPageMap()}
