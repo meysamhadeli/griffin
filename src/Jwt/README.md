@@ -2,9 +2,8 @@
 
 JWT bearer authentication and authorization policies for ASP.NET Core. It configures the bearer scheme from a `Jwt` configuration section, defines policies for API scopes and admin roles, and provides an HTTP handler that forwards the caller's token to outbound calls.
 
-::: tip
-Call `AddJwt` on the service collection and add `UseAuthentication` and `UseAuthorization` to the pipeline. Policies are applied with `RequireAuthorization`.
-:::
+> [!TIP]
+> Call `AddJwt` on the service collection and add `UseAuthentication` and `UseAuthorization` to the pipeline. Policies are applied with `RequireAuthorization`.
 
 ## When to use
 

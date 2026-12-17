@@ -2,9 +2,8 @@
 
 A small synchronous retry helper built on Polly. It adds a `RetryOnFailure` extension method that re-runs an action when it throws, and logs each failure.
 
-::: tip
-Set `Extensions.Logger` once at startup before calling `RetryOnFailure`. Without a logger, the first retry fails.
-:::
+> [!TIP]
+> Set `Extensions.Logger` once at startup before calling `RetryOnFailure`. Without a logger, the first retry fails.
 
 ## When to use
 

@@ -2,9 +2,8 @@
 
 Griffin.Web contains ASP.NET Core helpers for HTTP APIs. It discovers minimal endpoints from assemblies, configures API versioning, adds a correlation ID to each request, binds and validates configuration sections, provides a current-user accessor, and offers service-replacement helpers for test hosts.
 
-::: tip
-Call `AddMinimalEndpoints` on the `WebApplicationBuilder` and `MapMinimalEndpoints` on the built app. Each endpoint lives in its own class and is discovered automatically.
-:::
+> [!TIP]
+> Call `AddMinimalEndpoints` on the `WebApplicationBuilder` and `MapMinimalEndpoints` on the built app. Each endpoint lives in its own class and is discovered automatically.
 
 ## When to use
 
@@ -103,13 +102,11 @@ app.UseAuthorization();
 app.MapMinimalEndpoints();
 ```
 
-::: info
-`MapMinimalEndpoints` resolves the endpoints from a scope it creates at call time, so endpoint constructors can take scoped services. Each endpoint is mapped once per call.
-:::
+> [!NOTE]
+> `MapMinimalEndpoints` resolves the endpoints from a scope it creates at call time, so endpoint constructors can take scoped services. Each endpoint is mapped once per call.
 
-::: warning
-`MapMinimalEndpoints` creates a service scope and does not dispose it. Call it once at startup. Calling it repeatedly creates more scopes that stay open for the life of the app.
-:::
+> [!WARNING]
+> `MapMinimalEndpoints` creates a service scope and does not dispose it. Call it once at startup. Calling it repeatedly creates more scopes that stay open for the life of the app.
 
 ## Components
 
@@ -152,9 +149,8 @@ app.MapGet("/ping", (HttpContext context, ILogger<Program> logger) =>
 });
 ```
 
-::: warning
-The middleware does not write the correlation ID to the response. If clients need it back, add a response header in your own middleware. `GetCorrelationId()` parses the stored value as a GUID, so a header that is not a GUID causes a `FormatException`. When no value is stored, it returns a new GUID on each call, so read it once per request. Validate the header before it reaches the pipeline if clients are not trusted.
-:::
+> [!WARNING]
+> The middleware does not write the correlation ID to the response. If clients need it back, add a response header in your own middleware. `GetCorrelationId()` parses the stored value as a GUID, so a header that is not a GUID causes a `FormatException`. When no value is stored, it returns a new GUID on each call, so read it once per request. Validate the header before it reaches the pipeline if clients are not trusted.
 
 ### Configuration binding
 
@@ -200,9 +196,8 @@ public sealed class CreateOrderEndpoint : IMinimalEndpoint
 }
 ```
 
-::: warning
-When the claim is missing or is not a number, `GetCurrentUserId()` returns `0`, not `null`. Check for `0` before treating the value as a real user ID.
-:::
+> [!WARNING]
+> When the claim is missing or is not a number, `GetCurrentUserId()` returns `0`, not `null`. Check for `0` before treating the value as a real user ID.
 
 ### Service replacement for tests
 

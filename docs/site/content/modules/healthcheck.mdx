@@ -2,9 +2,8 @@
 
 Health checks and a health UI for ASP.NET Core. It registers checks for the infrastructure Griffin modules use (PostgreSQL, MongoDB, EventStoreDB, RabbitMQ) and maps health endpoints.
 
-::: tip
-Call `AddCustomHealthCheck` on the service collection and `UseCustomHealthCheck` on the application. Both are controlled by `HealthOptions`.
-:::
+> [!TIP]
+> Call `AddCustomHealthCheck` on the service collection and `UseCustomHealthCheck` on the application. Both are controlled by `HealthOptions`.
 
 ## When to use
 

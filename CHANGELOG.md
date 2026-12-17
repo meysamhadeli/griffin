@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A `README.md` in each `src/<Module>` folder, synced with the docs site module pages.
 - Wolverine-style module guides with source-verified samples and GitHub source snippet links for Wolverine, EventStoreDB, HealthCheck, Jwt, Mapster, Mongo, OpenTelemetryCollector, Polly, TestBase, and Utils.
 - Automatically publish every Griffin class library to NuGet.org with the shared version when a GitHub release is published.
+- Docs callouts: GitHub alert syntax (`> [!TIP]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) and VitePress-style `::: tip|info|note|warning|danger|important|caution` and `::: details` containers, rendered by the Nextra site.
 
 ### Fixed
 

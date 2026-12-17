@@ -2,9 +2,8 @@
 
 Griffin.ProblemDetails turns exceptions into RFC 7807 `application/problem+json` responses. Griffin exception types map to fixed HTTP status codes. Any other exception becomes a 500. Empty error responses from the pipeline are written in the same format.
 
-::: tip
-Throw a Griffin exception from a handler and the client receives a consistent JSON error. Do not build error responses by hand in each endpoint.
-:::
+> [!TIP]
+> Throw a Griffin exception from a handler and the client receives a consistent JSON error. Do not build error responses by hand in each endpoint.
 
 ## When to use
 
@@ -103,9 +102,8 @@ A call to `ShipAsync` for an order that has already shipped returns:
 }
 ```
 
-::: info
-`Title` is the exception type name. It is not a standard phrase such as "Conflict". Clients should rely on `status` and `detail`.
-:::
+> [!NOTE]
+> `Title` is the exception type name. It is not a standard phrase such as "Conflict". Clients should rely on `status` and `detail`.
 
 ### Development details
 
@@ -120,9 +118,8 @@ When `app.Environment.IsDevelopment()` is true, the response also contains an `e
 }
 ```
 
-::: warning
-`Detail` is the raw exception message for every exception, including unknown ones that return 500. Do not put secrets, connection strings, or internal identifiers in exception messages.
-:::
+> [!WARNING]
+> `Detail` is the raw exception message for every exception, including unknown ones that return 500. Do not put secrets, connection strings, or internal identifiers in exception messages.
 
 ## Status code pages
 

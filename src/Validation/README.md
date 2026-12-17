@@ -2,9 +2,8 @@
 
 Griffin.Validation adds a MediatR pipeline behavior that runs FluentValidation validators before a request reaches its handler. A failed validation throws a `Griffin.Core` `ValidationException`, which `Griffin.ProblemDetails` returns as HTTP 400. The handler never runs for invalid input.
 
-::: tip
-Keep validators next to the request they validate. The behavior finds them through dependency injection, so you do not register them one by one.
-:::
+> [!TIP]
+> Keep validators next to the request they validate. The behavior finds them through dependency injection, so you do not register them one by one.
 
 ## When to use
 

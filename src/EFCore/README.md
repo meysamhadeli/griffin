@@ -2,9 +2,8 @@
 
 Griffin.EFCore sets up an EF Core `DbContext` on PostgreSQL with snake_case naming, applies migrations and seed data at startup, and provides a transactional MediatR behavior that dispatches domain events after the handler runs.
 
-::: tip
-Register the context with `AddCustomDbContext`, call `UseMigration` once at startup, and add `EfTxBehavior` to the MediatR pipeline. Handlers then write to the context without managing transactions.
-:::
+> [!TIP]
+> Register the context with `AddCustomDbContext`, call `UseMigration` once at startup, and add `EfTxBehavior` to the MediatR pipeline. Handlers then write to the context without managing transactions.
 
 ## When to use
 
@@ -143,9 +142,8 @@ public sealed class CustomerSeeder(OrdersDbContext db) : IDataSeeder
 
 `UseMigration<TContext>` applies pending migrations and then runs the seeders. It blocks the thread while it runs, so call it once during startup and not per request.
 
-::: warning
-`UseMigration` runs migrations on every instance that starts. With several replicas, run migrations from a single deployment step instead.
-:::
+> [!WARNING]
+> `UseMigration` runs migrations on every instance that starts. With several replicas, run migrations from a single deployment step instead.
 
 ## Transactions and domain events
 
@@ -156,9 +154,8 @@ public sealed class CustomerSeeder(OrdersDbContext db) : IDataSeeder
 3. Reads domain events from the context and dispatches them through `IEventDispatcher`.
 4. Saves the context with `RetryOnFailure`, then completes the scope.
 
-::: warning
-The scope is completed only when the context has domain events. A command that changes data and raises no events returns without `scope.Complete()`, so its transaction is not committed by this behavior. Raise an event, or move the save and commit into your own transaction handling, for such commands. See the limitations.
-:::
+> [!WARNING]
+> The scope is completed only when the context has domain events. A command that changes data and raises no events returns without `scope.Complete()`, so its transaction is not committed by this behavior. Raise an event, or move the save and commit into your own transaction handling, for such commands. See the limitations.
 
 ## Concurrency
 

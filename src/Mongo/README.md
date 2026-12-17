@@ -2,9 +2,8 @@
 
 MongoDB integration with a Griffin-style context, a generic repository, and a unit of work. Writes are queued as commands on the context and run together in one transaction when the unit of work commits.
 
-::: tip
-Register a context that derives from `MongoDbContext` with `AddMongoDbContext<TContext>()` on the `WebApplicationBuilder`. Entities should implement `IAggregate<TId>`.
-:::
+> [!TIP]
+> Register a context that derives from `MongoDbContext` with `AddMongoDbContext<TContext>()` on the `WebApplicationBuilder`. Entities should implement `IAggregate<TId>`.
 
 ## When to use
 

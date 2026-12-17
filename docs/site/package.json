@@ -13,7 +13,10 @@
     "nextra": "4.6.1",
     "nextra-theme-docs": "4.6.1",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "remark-directive": "^4.0.0",
+    "remark-github-blockquote-alert": "^2.1.1",
+    "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
     "pagefind": "^1.4.0"

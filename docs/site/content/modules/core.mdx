@@ -2,9 +2,8 @@
 
 Griffin.Core is the shared foundation of every Griffin module. It defines domain and integration event contracts, event mapping and dispatch abstractions, CQRS contracts on top of MediatR, a typed exception hierarchy, pagination helpers, and base model types.
 
-::: tip
-Most applications reference `Griffin.Core` indirectly through other modules. Reference it directly when you write domain events, command and query handlers, or shared exceptions.
-:::
+> [!TIP]
+> Most applications reference `Griffin.Core` indirectly through other modules. Reference it directly when you write domain events, command and query handlers, or shared exceptions.
 
 ## When to use
 
@@ -23,9 +22,8 @@ dotnet add package Griffin.Core
 
 None. `Griffin.Core` is the root of the dependency graph. Its NuGet dependencies are MediatR, Sieve, NewId, Google.Protobuf, and Grpc.Core.Testing.
 
-::: info
-`Griffin.Core` has no registration extension. Its types are plain contracts and classes, so there is nothing to call in `Program.cs`. Modules such as `Griffin.Wolverine` and `Griffin.ProblemDetails` provide the runtime behavior.
-:::
+> [!NOTE]
+> `Griffin.Core` has no registration extension. Its types are plain contracts and classes, so there is nothing to call in `Program.cs`. Modules such as `Griffin.Wolverine` and `Griffin.ProblemDetails` provide the runtime behavior.
 
 ## Components
 

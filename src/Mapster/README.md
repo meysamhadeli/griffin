@@ -2,9 +2,8 @@
 
 Object mapping with Mapster. It scans assemblies for mapping configurations and registers a singleton `IMapper`.
 
-::: tip
-Call `AddCustomMapster` with the assemblies that contain your `IRegister` implementations. Mapster configuration is global, so register it once at startup.
-:::
+> [!TIP]
+> Call `AddCustomMapster` with the assemblies that contain your `IRegister` implementations. Mapster configuration is global, so register it once at startup.
 
 ## When to use
 

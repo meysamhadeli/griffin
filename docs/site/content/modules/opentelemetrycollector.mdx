@@ -2,9 +2,8 @@
 
 OpenTelemetry tracing, metrics, and logging for ASP.NET Core. It configures instrumentation for ASP.NET Core, HTTP clients, EF Core, Npgsql, gRPC, and runtime metrics, and exports to OTLP, Prometheus, Jaeger, Zipkin, Grafana, or the console.
 
-::: tip
-Call `AddCustomObservability` on the `WebApplicationBuilder` and `UseCustomObservability` on the application. Exporters and signals are chosen through `ObservabilityOptions`.
-:::
+> [!TIP]
+> Call `AddCustomObservability` on the `WebApplicationBuilder` and `UseCustomObservability` on the application. Exporters and signals are chosen through `ObservabilityOptions`.
 
 ## When to use
 

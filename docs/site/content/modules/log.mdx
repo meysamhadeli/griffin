@@ -2,9 +2,8 @@
 
 Griffin.Log adds a MediatR pipeline behavior that writes one log entry when a request starts, a warning when handling is slow, and one entry when it completes. It gives consistent request logs without adding logging code to each handler.
 
-::: tip
-The behavior logs type names only. Request and response payloads are not written to the log, so sensitive data stays out of your logs.
-:::
+> [!TIP]
+> The behavior logs type names only. Request and response payloads are not written to the log, so sensitive data stays out of your logs.
 
 ## When to use
 

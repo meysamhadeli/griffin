@@ -2,9 +2,8 @@
 
 Event sourcing on EventStoreDB. It provides a repository for event-sourced aggregates, projection processing for domain events, and a subscription that feeds events to projections.
 
-::: tip
-Call `AddEventStore` with your configuration and the assemblies that contain aggregates and projections. Aggregates must derive from `AggregateEventSourcing<TId>`.
-:::
+> [!TIP]
+> Call `AddEventStore` with your configuration and the assemblies that contain aggregates and projections. Aggregates must derive from `AggregateEventSourcing<TId>`.
 
 ## When to use
 

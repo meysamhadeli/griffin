@@ -2,9 +2,8 @@
 
 Small helpers shared across Griffin modules: type and assembly discovery, a static service locator for code that cannot receive services through constructors, and a scope that removes the synchronization context for an async block.
 
-::: tip
-Prefer constructor injection. Use `ServiceLocator` only where DI is not available.
-:::
+> [!TIP]
+> Prefer constructor injection. Use `ServiceLocator` only where DI is not available.
 
 ## When to use
 

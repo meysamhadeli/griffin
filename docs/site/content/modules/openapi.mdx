@@ -2,9 +2,8 @@
 
 Griffin.OpenApi generates the OpenAPI document for ASP.NET Core and maps the interactive UIs. It adds a bearer security scheme to the document, Swagger UI with one entry per API version, and the Scalar API reference.
 
-::: tip
-Call `AddAspnetOpenApi` before `Build()` and `UseAspnetOpenApi` after it. Add `AddCustomVersioning` from `Griffin.Web` first so the Swagger entries exist.
-:::
+> [!TIP]
+> Call `AddAspnetOpenApi` before `Build()` and `UseAspnetOpenApi` after it. Add `AddCustomVersioning` from `Griffin.Web` first so the Swagger entries exist.
 
 ## When to use
 
@@ -85,9 +84,8 @@ builder.Services.AddOpenApi("v2", options =>
 });
 ```
 
-::: warning
-If versioning reports `v2` but no `v2` document is registered, the Swagger entry for `v2` loads a missing file.
-:::
+> [!WARNING]
+> If versioning reports `v2` but no `v2` document is registered, the Swagger entry for `v2` loads a missing file.
 
 ## Production
 

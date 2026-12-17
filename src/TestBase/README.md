@@ -2,9 +2,8 @@
 
 Reusable fixtures for ASP.NET Core integration tests. They start the application under test with `WebApplicationFactory`, run the infrastructure it needs in containers (PostgreSQL, MongoDB, RabbitMQ, EventStoreDB), seed data, issue fake JWT claims, and provide helpers for database access and messaging.
 
-::: tip
-Docker must be running. Fixtures start the containers during `InitializeAsync`. Add `Griffin.TestBase` to an xUnit integration test project.
-:::
+> [!TIP]
+> Docker must be running. Fixtures start the containers during `InitializeAsync`. Add `Griffin.TestBase` to an xUnit integration test project.
 
 ## When to use
 

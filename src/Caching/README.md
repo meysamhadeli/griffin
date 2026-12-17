@@ -2,9 +2,8 @@
 
 Griffin.Caching adds two MediatR pipeline behaviors. `CachingBehavior` serves query responses from an EasyCaching provider and stores them after the handler runs. `InvalidateCachingBehavior` removes cache entries after a command succeeds. Both are opt-in per request through marker interfaces.
 
-::: tip
-Register the behaviors once. Individual handlers stay unaware of caching. A request opts in by implementing `ICacheRequest` or `IInvalidateCacheRequest`.
-:::
+> [!TIP]
+> Register the behaviors once. Individual handlers stay unaware of caching. A request opts in by implementing `ICacheRequest` or `IInvalidateCacheRequest`.
 
 ## When to use
 
@@ -40,9 +39,8 @@ builder.Services.AddMediatR(cfg =>
 });
 ```
 
-::: info
-The in-memory provider keeps entries in the memory of one process. Both behaviors look up the provider named `"mem"`, so a distributed EasyCaching provider (for example Redis) must also be registered under that name when you run several instances.
-:::
+> [!NOTE]
+> The in-memory provider keeps entries in the memory of one process. Both behaviors look up the provider named `"mem"`, so a distributed EasyCaching provider (for example Redis) must also be registered under that name when you run several instances.
 
 ## Components
 

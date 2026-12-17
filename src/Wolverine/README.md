@@ -2,9 +2,8 @@
 
 Messaging setup for WolverineFx. It adds durable inbox and outbox storage in PostgreSQL, EF Core transaction integration, RabbitMQ or in-memory transports, retry and error policies, and a domain-event dispatcher that routes events to internal commands or integration events.
 
-::: tip
-Call `AddCustomWolverine` on `WebApplicationBuilder` before `Build()`. Pass every assembly that contains Wolverine handlers so they are discovered at startup.
-:::
+> [!TIP]
+> Call `AddCustomWolverine` on `WebApplicationBuilder` before `Build()`. Pass every assembly that contains Wolverine handlers so they are discovered at startup.
 
 ## When to use
 
