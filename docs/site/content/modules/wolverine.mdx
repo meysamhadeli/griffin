@@ -1,73 +1,135 @@
-import { Callout } from 'nextra/components'
+# Griffin.Wolverine
 
-# Wolverine
+Messaging setup for WolverineFx. It adds durable inbox and outbox storage in PostgreSQL, EF Core transaction integration, RabbitMQ or in-memory transports, retry and error policies, and a domain-event dispatcher that routes events to internal commands or integration events.
 
-`Griffin.Wolverine` configures [Wolverine](https://wolverinefx.net) for messaging. It adds a durable inbox and outbox backed by PostgreSQL, a RabbitMQ transport, and an event dispatcher that turns domain events into integration messages.
+::: tip
+Call `AddCustomWolverine` on `WebApplicationBuilder` before `Build()`. Pass every assembly that contains Wolverine handlers so they are discovered at startup.
+:::
 
-## Installation
+## When to use
+
+- You publish integration events and need them delivered reliably.
+- You want handlers to run through a durable inbox with retries and an error queue.
+- You want domain events converted into internal commands or integration events automatically.
+
+## Install
 
 ```bash
 dotnet add package Griffin.Wolverine
 ```
 
-## Register Wolverine
+## Griffin dependencies
+
+- `Griffin.Core`
+- `Griffin.Web`
+
+## Registration
 
 ```csharp
+using Griffin.Wolverine;
+using Griffin.Web;
+
+var builder = WebApplication.CreateBuilder(args);
+
 builder.AddCustomWolverine(
     builder.Environment,
     TransportType.RabbitMq,
-    persistenceConnectionName: "OrdersDb",
+    persistenceConnectionName: "wolverine",
     typeof(Program).Assembly);
+
+var app = builder.Build();
+
+app.Run();
 ```
 
-Parameters:
+Configuration for RabbitMQ:
 
-- `builder.Environment` is the `IWebHostEnvironment` used for environment-specific settings.
-- `transportType` selects the transport. `TransportType.RabbitMq` uses RabbitMQ with auto-provisioned queues and conventional routing; it reads the `rabbitmq` connection string first and falls back to `RabbitMqOptions`. `TransportType.InMemory` registers no external broker, which suits tests and local runs.
-- `persistenceConnectionName` names the PostgreSQL connection used for the durable inbox and outbox. It is resolved from `ConnectionStrings` first, then the `PostgresOptions` section.
-- `assemblies` are included in Wolverine discovery and registered as interop message assemblies.
-
-The registration enables durable inboxes and outboxes on all listeners and sending endpoints, uses EF Core transactions, moves `ValidationException` to the error queue, and retries other exceptions with cooldowns of 200, 400, and 800 ms.
-
-## Publish Domain Events
-
-`EventDispatcher` maps domain events to integration events through `IEventMapper` and publishes each one with Wolverine's `IMessageBus`. Use `CompositeEventMapper` to combine several mappers:
-
-```csharp
-using Griffin.Core;
-using Griffin.Core.Event;
-
-public sealed class OrderEventMapper : IEventMapper
+```json
 {
-    public IIntegrationEvent? MapToIntegrationEvent(IDomainEvent @event)
-        => @event is OrderCreated created
-            ? new OrderCreatedIntegrationEvent(created.OrderId, created.Reference)
-            : null;
-
-    public IInternalCommand? MapToInternalCommand(IDomainEvent @event) => null;
+  "RabbitMqOptions": {
+    "HostName": "localhost",
+    "UserName": "guest",
+    "Password": "guest",
+    "Port": 5672
+  }
 }
 ```
 
-`CompositeEventMapper` takes an `IEnumerable<IEventMapper>` and combines several mappers. See the [Core](/modules/core) page for the event contracts.
+The RabbitMQ connection string from Aspire (`rabbitmq`) is used when present. The persistence connection string is resolved from `persistenceConnectionName` first, then from `PostgresOptions`. If neither is set, startup fails.
 
-## Handle Messages
+## Persistence
 
-Wolverine discovers handlers in the assemblies you pass to `AddCustomWolverine`. A handler is a class with a `Handle` method that accepts the message type:
+Wolverine stores inbox and outbox messages in PostgreSQL and participates in EF Core transactions. Keepalive is appended automatically.
 
 ```csharp
-public static class OrderCreatedIntegrationEventHandler
+// Griffin.Wolverine
+options.PersistMessagesWithPostgresql(connectionString);
+```
+
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/Wolverine/Extensions.cs#L40)
+
+## Transports
+
+| `TransportType` | Behavior |
+|---|---|
+| `RabbitMq` | Uses RabbitMQ with the `RabbitMqOptions` section or the `rabbitmq` Aspire connection string. |
+| `InMemory` | Uses the in-process transport. Messages do not cross process boundaries. |
+
+In the `test` environment, external transports are stubbed so tests do not need a broker.
+
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/Wolverine/Extensions.cs#L64-L100)
+
+## Retry and error policy
+
+- `ValidationException` is moved straight to the error queue.
+- All other exceptions are retried with a cooldown of 200, 400, and 800 ms before Wolverine's default error handling applies.
+
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/Wolverine/Extensions.cs#L36-L60)
+
+## Publishing messages from a handler
+
+Use Wolverine's `IMessageBus` in handlers. With the durable outbox enabled, published messages are stored in PostgreSQL and sent after the handler completes.
+
+```csharp
+using Wolverine;
+
+public sealed record PlaceOrder(Guid OrderId);
+public sealed record OrderPlaced(Guid OrderId);
+
+public static class PlaceOrderHandler
 {
-    public static void Handle(OrderCreatedIntegrationEvent message, ILogger<OrderCreatedIntegrationEventHandler> logger)
-        => logger.LogInformation("Order {OrderId} created", message.OrderId);
+    public static async Task Handle(PlaceOrder command, IMessageBus bus)
+    {
+        // Persist the order here, then publish the integration event.
+        await bus.PublishAsync(new OrderPlaced(command.OrderId));
+    }
 }
 ```
 
-<Callout type="info">
-When `persistenceConnectionName` is set, the inbox and outbox are stored in PostgreSQL through the EF Core transaction integration. Make sure the database schema for these tables exists before starting the service.
-</Callout>
+## Domain event dispatching
 
-## Related
+`EventDispatcher` implements `IEventDispatcher`. For each domain event it:
 
-- [Core](/modules/core): domain and integration event contracts.
-- [EF Core](/modules/efcore): the database context used for persistence.
-- [Wolverine documentation](https://wolverinefx.net/introduction/getting-started.html): the upstream reference for handlers, sagas, and transports.
+- Sends a `DurableInternalCommand` when the mapped type implements `IInternalCommand`.
+- Publishes the mapped `IIntegrationEvent` values as integration messages.
+
+Mapping is provided by `IEventMapper` implementations registered in `Griffin.Core`.
+
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/Wolverine/EventDispatcher.cs#L14)
+
+## API reference
+
+| Type or method | Purpose |
+|---|---|
+| `AddCustomWolverine(env, TransportType, persistenceConnectionName?, params Assembly[])` | Registers Wolverine, persistence, transport, and policies. |
+| `TransportType` | `RabbitMq` or `InMemory`. |
+| `RabbitMqOptions` | `HostName`, `UserName`, `Password`, `Port`, and `ExchangeName`. |
+| `EventDispatcher` | Routes domain events to internal commands or integration events. |
+
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/Wolverine/Extensions.cs#L21-L106)
+
+## Notes and limitations
+
+- Retries apply to every exception except `ValidationException`, including errors that will not recover on retry.
+- The durable inbox and outbox require PostgreSQL. There is no alternative store in this module.
+- `InMemory` transport is for development and tests only.

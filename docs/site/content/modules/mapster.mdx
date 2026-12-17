@@ -1,18 +1,31 @@
-import { Callout } from 'nextra/components'
+# Griffin.Mapster
 
-# Mapster
+Object mapping with Mapster. It scans assemblies for mapping configurations and registers a singleton `IMapper`.
 
-`Griffin.Mapster` registers Mapster as the object mapper for your service. It scans the given assemblies for mapping configurations, applies them to Mapster's global settings, and registers a singleton `IMapper` for dependency injection.
+::: tip
+Call `AddCustomMapster` with the assemblies that contain your `IRegister` implementations. Mapster configuration is global, so register it once at startup.
+:::
 
-## Installation
+## When to use
+
+- You map entities to DTOs and want mapping rules kept in one place.
+- You want a single, shared `IMapper` in dependency injection.
+
+## Install
 
 ```bash
 dotnet add package Griffin.Mapster
 ```
 
+## Griffin dependencies
+
+None.
+
 ## Registration
 
 ```csharp
+using Griffin.Mapster;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCustomMapster(typeof(Program).Assembly);
@@ -21,44 +34,45 @@ var app = builder.Build();
 app.Run();
 ```
 
-`AddCustomMapster` calls `TypeAdapterConfig.GlobalSettings.Scan(assemblies)`, so any `IRegister` implementation in those assemblies is applied once at startup.
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/Mapster/Extensions.cs#L10-L17)
 
-## Defining Mappings
+## Mapping configuration
 
-Implement `IRegister` in the assembly you pass to `AddCustomMapster`:
+Implement `IRegister` to define mappings. Mapster discovers these classes in the assemblies you pass.
 
 ```csharp
-public sealed class OrderMappingRegister : IRegister
+using Mapster;
+
+public sealed record Order(Guid Id, decimal Amount);
+public sealed record OrderDto(Guid Id, decimal Total);
+
+public sealed class OrderMappingConfig : IRegister
 {
     public void Register(TypeAdapterConfig config)
     {
         config.NewConfig<Order, OrderDto>()
-            .Map(dest => dest.Status, src => src.Status.ToString());
+            .Map(dest => dest.Total, src => src.Amount);
     }
 }
 ```
 
-## Using the Mapper
-
-Inject `IMapper` where you need to map objects:
+## Using the mapper
 
 ```csharp
-public sealed class GetOrderHandler(IMapper mapper, IOrderRepository orders)
-    : IQueryHandler<GetOrder, OrderDto>
+public sealed class GetOrderHandler(IMapper mapper)
 {
-    public async Task<OrderDto> Handle(GetOrder request, CancellationToken cancellationToken)
-    {
-        var order = await orders.GetAsync(request.Id, cancellationToken);
-        return mapper.Map<OrderDto>(order);
-    }
+    public OrderDto Handle(Order order) => mapper.Map<OrderDto>(order);
 }
 ```
 
-<Callout type="info">
-Because the mapper is a singleton, it reads the global configuration once. Register all mappings during startup, not at request time.
-</Callout>
+## API reference
 
-## Related Modules
+| Type or method | Purpose |
+|---|---|
+| `AddCustomMapster(params Assembly[])` | Scans the assemblies for `IRegister` and registers a singleton `IMapper`. |
+| `IMapper` | Mapster mapper used through dependency injection. |
 
-- [Core](/modules/core) defines the aggregates you map from.
-- [Web](/modules/web) returns the mapped DTOs from endpoints.
+## Notes and limitations
+
+- Mapster config is static and shared across the process. Tests that change configuration affect other tests in the same process.
+- Scanning happens once at registration. Mappings added after startup are not picked up.

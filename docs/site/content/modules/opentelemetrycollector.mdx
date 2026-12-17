@@ -1,18 +1,32 @@
-import { Callout } from 'nextra/components'
+# Griffin.OpenTelemetryCollector
 
-# OpenTelemetryCollector
+OpenTelemetry tracing, metrics, and logging for ASP.NET Core. It configures instrumentation for ASP.NET Core, HTTP clients, EF Core, Npgsql, gRPC, and runtime metrics, and exports to OTLP, Prometheus, Jaeger, Zipkin, Grafana, or the console.
 
-`Griffin.OpenTelemetryCollector` configures OpenTelemetry metrics, tracing, and logging from one options class. It selects exporters through flags, adds Griffin's own activity sources for command and query handlers, and exposes a Prometheus scraping endpoint when that exporter is enabled.
+::: tip
+Call `AddCustomObservability` on the `WebApplicationBuilder` and `UseCustomObservability` on the application. Exporters and signals are chosen through `ObservabilityOptions`.
+:::
 
-## Installation
+## When to use
+
+- You want traces, metrics, and logs from an ASP.NET Core service with one setup call.
+- You export telemetry to a collector, Aspire dashboard, Prometheus, or Jaeger.
+
+## Install
 
 ```bash
 dotnet add package Griffin.OpenTelemetryCollector
 ```
 
+## Griffin dependencies
+
+- `Griffin.Core`
+- `Griffin.Web`
+
 ## Registration
 
 ```csharp
+using Griffin.OpenTelemetryCollector;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddCustomObservability();
@@ -23,44 +37,62 @@ app.UseCustomObservability();
 app.Run();
 ```
 
-`AddCustomObservability` reads `ObservabilityOptions` and configures the enabled signals. `UseCustomObservability` maps the Prometheus scraping endpoint when `UsePrometheusExporter` is `true`.
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/OpenTelemetryCollector/Extensions.cs#L33)
 
-## Configuration
+Configuration:
 
 ```json
 {
   "ObservabilityOptions": {
+    "InstrumentationName": "Orders.Api",
     "ServiceName": "orders-api",
     "MetricsEnabled": true,
     "TracingEnabled": true,
     "LoggingEnabled": true,
-    "UseOTLPExporter": true
+    "UsePrometheusExporter": true,
+    "UseOTLPExporter": true,
+    "UseAspireOTLPExporter": false,
+    "OTLPOptions": {
+      "OTLPGrpcExporterEndpoint": "http://localhost:4317"
+    }
   }
 }
 ```
 
-| Option | Purpose |
+`InstrumentationName` is required. It names the meter and activity source used by the service.
+
+## Options
+
+| Option | Default | Effect |
+|---|---|---|
+| `InstrumentationName` | none (required) | Name of the meter and activity source. |
+| `ServiceName` | none | OpenTelemetry resource name. |
+| `MetricsEnabled` | `true` | Registers metrics instrumentation. |
+| `TracingEnabled` | `true` | Registers tracing instrumentation. |
+| `LoggingEnabled` | `true` | Registers the OpenTelemetry logger provider. |
+| `UsePrometheusExporter` | `true` | Serves `/metrics` for Prometheus scraping. |
+| `UseOTLPExporter` | `true` | Exports to the OTLP endpoint in `OTLPOptions`. |
+| `UseAspireOTLPExporter` | `true` | Exports to the Aspire dashboard endpoint. |
+| `UseJaegerExporter`, `UseZipkinExporter`, `UseGrafanaExporter`, `UseConsoleExporter` | `false` | Additional exporters. |
+
+## Instrumentation
+
+- Metrics: ASP.NET Core, HTTP client, process, and runtime, plus the `InstrumentationName` meter and the ASP.NET Core hosting and Kestrel meters.
+- Tracing: HTTP client, gRPC client, EF Core, ASP.NET Core hosting and Kestrel sources, and the `InstrumentationName` activity source. Exceptions are recorded with `SetErrorStatusOnException`.
+- Inbound HTTP tracing applies a request filter. Review the filter in `Extensions.cs` before relying on which requests are traced.
+
+## API reference
+
+| Type or method | Purpose |
 |---|---|
-| `ServiceName` | Resource name attached to all telemetry. |
-| `MetricsEnabled` | Turns metrics collection on. |
-| `TracingEnabled` | Turns tracing on. |
-| `LoggingEnabled` | Exports log records through OpenTelemetry. |
-| `UsePrometheusExporter` | Maps a Prometheus scraping endpoint on `UseCustomObservability`. |
-| `UseConsoleExporter` | Writes telemetry to the console, useful for local debugging. |
-| `UseOTLPExporter` | Sends telemetry to an OTLP collector. |
-| `UseAspireOTLPExporter` | Sends telemetry to the Aspire dashboard. |
-| `UseJaegerExporter` | Sends traces to Jaeger. |
-| `UseZipkinExporter` | Sends traces to Zipkin. |
-| `UseGrafanaExporter` | Sends telemetry to a Grafana stack. |
+| `AddCustomObservability(this WebApplicationBuilder)` | Registers OpenTelemetry signals and exporters from `ObservabilityOptions`. |
+| `UseCustomObservability(this WebApplication)` | Maps the Prometheus scraping endpoint when enabled. |
+| `ObservabilityOptions` | Signals, exporters, and endpoints. |
+| `ObservabilityPipelineBehavior<,>` | MediatR pipeline behavior that adds observability around requests. |
 
-Enable one or more exporters. Each exporter is independent, so you can send traces to Jaeger and metrics to Prometheus at the same time.
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/OpenTelemetryCollector/Extensions.cs#L178)
 
-## Tracing Details
+## Notes and limitations
 
-- Health check paths (`/health` and `/alive`) are excluded from traces, so probe traffic does not fill your backend.
-- Griffin adds activity sources for command and query handling, so handler work can appear in traces alongside HTTP spans.
-
-## Related Modules
-
-- [Log](/modules/log) writes the request log entries that these exporters forward.
-- [HealthCheck](/modules/healthcheck) exposes the probe endpoints excluded from tracing.
+- `UseOTLPExporter` and `UseAspireOTLPExporter` both default to `true`, so traces go to two OTLP endpoints. Set one of them to `false`.
+- The Aspire branch also requires `OTLPOptions` to be bound, even when only the Aspire dashboard is used. Include the section in every environment.

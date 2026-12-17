@@ -1,45 +1,66 @@
-import { Callout } from 'nextra/components'
+# Griffin.Polly
 
-# Polly
+A small synchronous retry helper built on Polly. It adds a `RetryOnFailure` extension method that re-runs an action when it throws, and logs each failure.
 
-`Griffin.Polly` adds a small retry helper for synchronous operations. It wraps a function and retries it when it throws, up to a configurable number of attempts.
+::: tip
+Set `Extensions.Logger` once at startup before calling `RetryOnFailure`. Without a logger, the first retry fails.
+:::
 
-## Installation
+## When to use
+
+- You call a synchronous operation that can fail transiently and should be retried a few times.
+
+## Install
 
 ```bash
 dotnet add package Griffin.Polly
 ```
 
+## Griffin dependencies
+
+None.
+
+## Setup
+
+```csharp
+using Griffin.Polly;
+using Microsoft.Extensions.Logging;
+
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+Extensions.Logger = app.Services
+    .GetRequiredService<ILoggerFactory>()
+    .CreateLogger("Griffin.Polly");
+
+app.Run();
+```
+
 ## Usage
 
-`RetryOnFailure` is an extension method on `object`, so any instance can call it:
-
 ```csharp
-var result = this.RetryOnFailure(() => client.GetOrderCount(), retryCount: 3);
+using Griffin.Polly;
+
+public sealed class LegacyClient
+{
+    public string Fetch() => /* synchronous call that may throw */ "ok";
+
+    public string FetchWithRetry() =>
+        this.RetryOnFailure(() => Fetch(), retryCount: 3);
+}
 ```
 
-| Parameter | Default | Purpose |
-|---|---|---|
-| `Func<T> action` | required | The operation to run. |
-| `retryCount` | `3` | Number of retries after the first attempt. |
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/Polly/Extensions.cs#L12-L21)
 
-## Logging
+## API reference
 
-The helper logs through a static `Logger` property in the extension class. Set it once at startup so retry attempts appear in your logs:
+| Member | Purpose |
+|---|---|
+| `Extensions.Logger` | Static `ILogger` used to report retries. Must be set before use. |
+| `RetryOnFailure<T>(this object, Func<T>, int retryCount)` | Runs the action and retries up to `retryCount` times after the first failure. |
 
-```csharp
-Extensions.Logger = app.Services.GetRequiredService<ILogger<Program>>();
-```
+## Notes and limitations
 
-## When to Use It
-
-Use this helper for short, synchronous calls to an unreliable dependency, such as a legacy SDK client that cannot be wrapped in a resilience pipeline.
-
-<Callout type="warning">
-The helper retries synchronous code and blocks the calling thread while it waits. For HTTP clients and async workflows, use `Microsoft.Extensions.Http.Resilience` or Polly's async pipeline directly. Keep retry counts small so a failing dependency does not stall requests.
-</Callout>
-
-## Related Modules
-
-- [Wolverine](/modules/wolverine) retries failed message handlers with its own cooldown policy.
-- [HealthCheck](/modules/healthcheck) reports whether a dependency is reachable after retries fail.
+- `Logger` is a static property. Set it once at startup. A missing logger throws a `NullReferenceException` on the first failure.
+- All exceptions are retried. There is no backoff and no exception filter.
+- The helper is synchronous. Use Polly's async pipelines for I/O-bound calls.

@@ -22,7 +22,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Nextra live documentation with search, a prominent README link, and automated GitHub Pages deployment.
 - Per-module documentation guides under `docs/modules/` covering installation, registration, configuration, and usage for every Griffin package.
+- A `README.md` in each `src/<Module>` folder, synced with the docs site module pages.
+- Wolverine-style module guides with source-verified samples and GitHub source snippet links for Wolverine, EventStoreDB, HealthCheck, Jwt, Mapster, Mongo, OpenTelemetryCollector, Polly, TestBase, and Utils.
 - Automatically publish every Griffin class library to NuGet.org with the shared version when a GitHub release is published.
+
+### Fixed
+
+- Documentation corrections for health endpoint mapping, OpenAPI UI, Caching provider setup, and OpenTelemetry trace exclusions.
 
 ### Changed
 

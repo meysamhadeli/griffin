@@ -1,62 +1,125 @@
-import { Callout } from 'nextra/components'
+# Griffin.Caching
 
-# Caching
+Griffin.Caching adds two MediatR pipeline behaviors. `CachingBehavior` serves query responses from an EasyCaching provider and stores them after the handler runs. `InvalidateCachingBehavior` removes cache entries after a command succeeds. Both are opt-in per request through marker interfaces.
 
-`Griffin.Caching` adds two MediatR pipeline behaviors that cache query responses and remove cache entries when commands run. Caching is opt-in per request: a request type implements an interface, and the behavior applies only to that type.
+::: tip
+Register the behaviors once. Individual handlers stay unaware of caching. A request opts in by implementing `ICacheRequest` or `IInvalidateCacheRequest`.
+:::
 
-## Installation
+## When to use
+
+- A query is read often and its result changes rarely.
+- A command changes data that a cached query depends on, and you want to evict the cached entry.
+- You want caching configured once in the pipeline instead of inside each handler.
+
+## Install
 
 ```bash
 dotnet add package Griffin.Caching
 ```
 
-## Behaviors
+## Griffin dependencies
 
-| Behavior | Applies to | Effect |
-|---|---|---|
-| `CachingBehavior<TRequest, TResponse>` | Requests that implement `ICacheRequest` | Returns a cached response for `CacheKey` when one exists. Otherwise runs the handler and stores the result. |
-| `InvalidateCachingBehavior<TRequest, TResponse>` | Requests that implement `IInvalidateCacheRequest` | Removes the cache entry for `CacheKey`. |
-
-Both behaviors use `IEasyCachingProviderFactory` from [EasyCaching](https://github.com/dotnetcore/EasyCaching). Configure an EasyCaching provider in your application before you use these behaviors.
-
-## Usage
-
-Mark a query as cacheable:
-
-```csharp
-public sealed record GetOrder(Guid Id) : IQuery<OrderDto>, ICacheRequest
-{
-    public string CacheKey => $"order:{Id}";
-}
-```
-
-Invalidate the same key from a command that changes the order:
-
-```csharp
-public sealed record UpdateOrder(Guid Id, string Reference) : ICommand, IInvalidateCacheRequest
-{
-    public string CacheKey => $"order:{Id}";
-}
-```
+None. The package references EasyCaching.Core 1.9.2, MediatR, and `Microsoft.Extensions.Logging.Abstractions`.
 
 ## Registration
 
-Register the behaviors with MediatR in the order you want them to run:
+Both behaviors resolve the EasyCaching provider named `mem`. Register it, or the behaviors fail when resolved.
 
 ```csharp
+using Griffin.Caching;
+using MediatR;
+
+builder.Services.AddEasyCaching(options => options.UseInMemory("mem"));
+
 builder.Services.AddMediatR(cfg =>
 {
-    cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+    cfg.RegisterServicesFromAssemblyContaining<Program>();
     cfg.AddOpenBehavior(typeof(CachingBehavior<,>));
     cfg.AddOpenBehavior(typeof(InvalidateCachingBehavior<,>));
 });
 ```
 
-<Callout type="info">
-Use one cache key per resource and build it from the resource ID. Commands and queries that share a key stay consistent, because invalidation removes exactly the entry the query reads.
-</Callout>
+::: info
+The in-memory provider keeps entries in the memory of one process. Both behaviors look up the provider named `"mem"`, so a distributed EasyCaching provider (for example Redis) must also be registered under that name when you run several instances.
+:::
 
-## Related Modules
+## Components
 
-- [Validation](/modules/validation) and [Log](/modules/log) are common companions in the same pipeline.
-- [Core](/modules/core) defines the `IQuery` and `ICommand` contracts used with these behaviors.
+| Type | Purpose |
+|---|---|
+| `ICacheRequest` | Opt-in contract for queries. Provides `CacheKey` and `AbsoluteExpirationRelativeToNow` (`DateTime?`). |
+| `CachingBehavior<TRequest, TResponse>` | Returns the cached value when it exists. Otherwise runs the handler and stores the response. |
+| `IInvalidateCacheRequest` | Opt-in contract for commands. Provides `CacheKey`. |
+| `InvalidateCachingBehavior<TRequest, TResponse>` | Runs the handler, then removes the entry for `CacheKey`. |
+
+Requests that implement neither interface pass through both behaviors unchanged.
+
+## Usage
+
+### Cache a query
+
+```csharp
+using Griffin.Caching;
+using MediatR;
+
+public sealed record GetProductQuery(Guid TenantId, Guid ProductId)
+    : IRequest<ProductDto>, ICacheRequest
+{
+    // Include every input that changes the result, such as the tenant.
+    public string CacheKey => $"tenant:{TenantId}:product:{ProductId}";
+
+    // null uses the default expiration.
+    public DateTime? AbsoluteExpirationRelativeToNow => null;
+}
+
+public sealed class GetProductHandler : IRequestHandler<GetProductQuery, ProductDto>
+{
+    public Task<ProductDto> Handle(GetProductQuery request, CancellationToken ct) =>
+        Task.FromResult(new ProductDto(request.ProductId, "Keyboard"));
+}
+
+public sealed record ProductDto(Guid Id, string Name);
+```
+
+The first call runs the handler and stores the result. Later calls with the same key return the stored value until it expires.
+
+### Evict on write
+
+```csharp
+public sealed record RenameProductCommand(Guid TenantId, Guid ProductId, string Name)
+    : IRequest, IInvalidateCacheRequest
+{
+    // Must match the CacheKey used by GetProductQuery.
+    public string CacheKey => $"tenant:{TenantId}:product:{ProductId}";
+}
+```
+
+The handler runs first. The entry is removed only when the handler returns. If the handler throws, the entry stays in the cache.
+
+## Expiration
+
+When a request does not set `AbsoluteExpirationRelativeToNow`, the default is one hour from now. The value is passed to `SetAsync` as a `TimeSpan`. See the known issue below before relying on this value.
+
+## Known issue
+
+`CachingBehavior` calls `SetAsync(cacheKey, response, expirationTime.TimeOfDay)`. `TimeOfDay` is the clock time of the expiration moment, not the duration. The entry therefore lives until the clock reaches that time-of-day value, not for the configured duration. For example, an entry set at 14:30 for a 5-minute lifetime is kept for about 14 hours and 35 minutes. The default one-hour setting has the same error.
+
+Until this is fixed, do not rely on `AbsoluteExpirationRelativeToNow`. Set expiration in the EasyCaching provider options and verify the effective lifetime in your environment.
+
+## API reference
+
+| Type / Member | Purpose |
+|---|---|
+| `ICacheRequest.CacheKey` | Key for the stored response. |
+| `ICacheRequest.AbsoluteExpirationRelativeToNow` | Requested lifetime. `null` uses the default. |
+| `IInvalidateCacheRequest.CacheKey` | Key removed after the handler succeeds. |
+| `CachingBehavior<TRequest, TResponse>` | Read-through cache behavior. |
+| `InvalidateCachingBehavior<TRequest, TResponse>` | Eviction behavior. |
+
+## Limitations and notes
+
+- The in-memory provider is per process. Use a distributed provider when you run several instances.
+- Cache only read requests. Caching a command returns stale data after writes.
+- Keep `CacheKey` unique per input. Include the tenant or user ID when the result depends on them.
+- Eviction happens only after a successful handler. A failed write leaves the cached value in place, which is intended.

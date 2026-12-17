@@ -1,59 +1,91 @@
-import { Callout } from 'nextra/components'
+# Griffin.Log
 
-# Log
+Griffin.Log adds a MediatR pipeline behavior that writes one log entry when a request starts, a warning when handling is slow, and one entry when it completes. It gives consistent request logs without adding logging code to each handler.
 
-`Griffin.Log` adds a MediatR pipeline behavior that logs every request's start and end and warns about slow requests. It uses the standard `ILogger` abstraction, so output goes to whichever logging provider your host configures.
+::: tip
+The behavior logs type names only. Request and response payloads are not written to the log, so sensitive data stays out of your logs.
+:::
 
-## Installation
+## When to use
+
+- You want consistent request logs for commands and queries without touching each handler.
+- You want a simple slow-request warning for the whole application.
+
+## Install
 
 ```bash
 dotnet add package Griffin.Log
 ```
 
-## Behavior
+## Griffin dependencies
 
-`LoggingBehavior<TRequest, TResponse>` writes these entries for each request:
-
-| Level | When | Message |
-|---|---|---|
-| Information | Before the handler runs | Request name and response type |
-| Warning | After the handler, when it took longer than 3 seconds | Request name and elapsed seconds |
-| Information | After the handler | Request name |
-
-The timing check uses `TimeSpan.Seconds`, which is the seconds component of the elapsed time. A request that takes 3.5 seconds is logged as `Seconds` = 3, so it is not flagged. Use `TotalSeconds` in your own code if you need a precise threshold.
+None. The package references MediatR and `Microsoft.Extensions.Logging.Abstractions`.
 
 ## Registration
 
+The behavior needs an `ILogger<LoggingBehavior<TRequest, TResponse>>`, which the host provides. Register it with MediatR:
+
 ```csharp
+using Griffin.Log;
+using MediatR;
+
 builder.Services.AddMediatR(cfg =>
 {
-    cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+    cfg.RegisterServicesFromAssemblyContaining<Program>();
     cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
 });
 ```
 
-Register it early in the pipeline so it measures the full request, including the behaviors that run after it.
+Register it once. Adding it twice writes every log entry twice.
 
-## Configuring Levels
+## Components
 
-Control output with the standard `Logging` section in `appsettings.json`:
+| Type | Purpose |
+|---|---|
+| `LoggingBehavior<TRequest, TResponse>` | Wraps every request. Logs the start, times the handler, logs a warning when the threshold is exceeded, and logs completion. |
 
-```json
+## Usage
+
+Any request sent through MediatR is logged. No per-request code is needed.
+
+```csharp
+using MediatR;
+
+public sealed record CreateOrder(Guid CustomerId) : IRequest<Guid>;
+
+public sealed class CreateOrderHandler : IRequestHandler<CreateOrder, Guid>
 {
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information",
-      "Microsoft.AspNetCore": "Warning"
-    }
-  }
+    public Task<Guid> Handle(CreateOrder request, CancellationToken ct) =>
+        Task.FromResult(Guid.NewGuid());
 }
+
+// Somewhere in an endpoint
+var orderId = await sender.Send(new CreateOrder(customerId), ct);
 ```
 
-<Callout type="info">
-Use [OpenTelemetryCollector](/modules/opentelemetrycollector) when you need request logs exported with trace context to a backend such as Grafana.
-</Callout>
+With the default `Information` level, the output for this call looks like:
 
-## Related Modules
+```text
+[LoggingBehavior] Handle request=CreateOrder and response=Guid
+[LoggingBehavior] Handled CreateOrder
+```
 
-- [Caching](/modules/caching) and [Validation](/modules/validation) are typical neighbors in the same pipeline.
-- [OpenTelemetryCollector](/modules/opentelemetrycollector) exports logs and traces.
+When the handler takes longer than the threshold, a warning is added between the two entries.
+
+## Known issue
+
+The slow-request check uses `timeTaken.Seconds > 3`. `TimeSpan.Seconds` returns only the seconds component (0 to 59), not the total duration. The warning therefore fires when the seconds component is greater than 3, not when the request takes more than 3 seconds. A 65-second request has `Seconds` equal to 5, so the warning fires. A 2-second request does not trigger it. The correct check is `timeTaken.TotalSeconds > 3`. The logged value has the same problem and should use `TotalSeconds`.
+
+Until this is fixed, do not rely on the warning as a slow-request threshold.
+
+## API reference
+
+| Type / Member | Purpose |
+|---|---|
+| `LoggingBehavior<TRequest, TResponse>` | Pipeline behavior that logs each request. Register with `AddOpenBehavior(typeof(LoggingBehavior<,>))`. |
+
+## Limitations and notes
+
+- Only type names are logged. Add your own behavior if you need payload fields, and mask sensitive values.
+- Log levels come from your logging configuration. The behavior writes at `Information` and `Warning`.
+- Registering the behavior in the wrong order changes what the timing includes. Register it early so that it wraps the other behaviors.

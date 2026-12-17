@@ -1,18 +1,35 @@
-import { Callout } from 'nextra/components'
+# Griffin.HealthCheck
 
-# HealthCheck
+Health checks and a health UI for ASP.NET Core. It registers checks for the infrastructure Griffin modules use (PostgreSQL, MongoDB, EventStoreDB, RabbitMQ) and maps health endpoints.
 
-`Griffin.HealthCheck` registers ASP.NET Core health checks for the infrastructure your service uses and maps the endpoints that container platforms and load balancers call. Probes for dependencies are added only when their connection string is configured, so the same code runs in environments that do not use every dependency.
+::: tip
+Call `AddCustomHealthCheck` on the service collection and `UseCustomHealthCheck` on the application. Both are controlled by `HealthOptions`.
+:::
 
-## Installation
+## When to use
+
+- You want liveness and readiness endpoints for an API.
+- You want a browsable health dashboard during development.
+
+## Install
 
 ```bash
 dotnet add package Griffin.HealthCheck
 ```
 
+## Griffin dependencies
+
+- `Griffin.EFCore`
+- `Griffin.EventStoreDB`
+- `Griffin.Mongo`
+- `Griffin.Web`
+- `Griffin.Wolverine`
+
 ## Registration
 
 ```csharp
+using Griffin.HealthCheck;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCustomHealthCheck();
@@ -23,27 +40,9 @@ app.UseCustomHealthCheck();
 app.Run();
 ```
 
-## Endpoints
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/HealthCheck/Extensions.cs#L21-L69)
 
-| Path | Purpose |
-|---|---|
-| `/health` | Readiness. Runs every registered check. |
-| `/alive` | Liveness. Runs only checks tagged `live`. |
-| `/health-ui` | Health UI, available when `HealthOptions.Enabled` is `true`. |
-
-## Probes
-
-| Probe | Added when |
-|---|---|
-| `self` (tagged `live`) | Always, when health checks are enabled. |
-| RabbitMQ | Always, when health checks are enabled. It connects using `RabbitMqOptions`. |
-| MongoDB | `MongoOptions.ConnectionString` is set. |
-| PostgreSQL | `PostgresOptions.ConnectionString` is set. |
-| EventStoreDB | `EventStoreOptions.ConnectionString` is set. |
-
-## Configuration
-
-`HealthOptions.Enabled` defaults to `true`. Set it to `false` to skip registering the checks and the UI.
+Configuration:
 
 ```json
 {
@@ -53,15 +52,40 @@ app.Run();
 }
 ```
 
-<Callout type="warning">
-The RabbitMQ probe runs whether or not your service uses RabbitMQ. Set `HealthOptions.Enabled` to `false` in environments where the broker is absent, or the readiness endpoint will report unhealthy.
-</Callout>
+[snippet source](https://github.com/meysamhadeli/griffin/blob/main/src/HealthCheck/Extensions.cs#L72-L88)
 
-## Using the Endpoints
+## Endpoints
 
-Point the Kubernetes liveness probe at `/alive` and the readiness probe at `/health`. A dependency that is down makes `/health` fail without restarting the container, which is usually the intended behavior.
+| Path | Available when | Purpose |
+|---|---|---|
+| `/health` | Development only | Runs all registered checks. |
+| `/alive` | Development only | Runs only the self check. |
+| `/health-ui` | `HealthOptions.Enabled` is `true` | Health dashboard. |
 
-## Related Modules
+The UI reads results from `/health`, so the dashboard only works where `/health` is mapped (Development).
 
-- [Wolverine](/modules/wolverine) and [EFCore](/modules/efcore) rely on the same connections that these probes check.
-- [OpenTelemetryCollector](/modules/opentelemetrycollector) excludes these paths from tracing.
+## Checks
+
+| Check | Added when |
+|---|---|
+| Self | Always, as the liveness check. |
+| RabbitMQ | `HealthOptions.Enabled` is `true`. Uses `RabbitMqOptions`. |
+| PostgreSQL | A PostgreSQL connection string is configured. |
+| MongoDB | A MongoDB connection string is configured. |
+| EventStoreDB | An EventStoreDB connection string is configured. |
+
+The UI evaluates checks every 60 seconds.
+
+## API reference
+
+| Type or method | Purpose |
+|---|---|
+| `AddCustomHealthCheck()` | Registers checks and the UI storage. |
+| `UseCustomHealthCheck()` | Maps `/health`, `/alive`, and `/health-ui`. |
+| `HealthOptions` | `Enabled` flag for the UI and the RabbitMQ check. |
+
+## Notes and limitations
+
+- The RabbitMQ check is always added when health checks are enabled, even if the service does not use RabbitMQ. Disable `HealthOptions.Enabled` in such services.
+- The RabbitMQ check builds its AMQP URI from `UserName`, `Password`, and `HostName` without escaping or a port. Credentials with special characters will fail the check.
+- The UI stores results in memory, so history is lost on restart.
